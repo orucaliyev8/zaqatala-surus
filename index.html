@@ -17,7 +17,8 @@
 <body data-s="load">
 <canvas id="gl" aria-label="Oyun səhnəsi"></canvas>
 
-<div id="load"><h1>Zaqatala</h1><p id="ltext">Xəritə yüklənir</p><div class="lb"><div id="lbar"></div></div></div>
+<div id="load"><h1>Zaqatala</h1><p id="ltext">Xəritə yüklənir</p><div class="lb"><div id="lbar"></div></div><button id="lagain" type="button" hidden>Yenidən cəhd et</button></div>
+<div id="busy" hidden role="status"><p id="btext"></p><div class="lb"><div id="bbar"></div></div></div>
 
 <section id="menu" hidden aria-label="Menyu">
   <div class="board">
@@ -75,11 +76,13 @@
 
 <div id="map" hidden><canvas id="bigmap"></canvas><p id="mhint" role="status">Xəritədə istədiyin yerə toxun</p><div id="mcard" hidden><b id="mcn"></b><p id="mcd"></p><div id="mcb"><button type="button" id="mgo">Ora get</button><button type="button" id="mhere">Buradan sür</button></div></div><div class="mb"><button type="button" id="zin" aria-label="Yaxınlaşdır">+</button><button type="button" id="zout" aria-label="Uzaqlaşdır">−</button><button type="button" id="brec">Mən</button><button type="button" id="bsat">Sxem</button><button type="button" id="bfuel">Yanacaq</button></div><button type="button" id="bclose">Bağla</button></div>
 
-<script>var VER = "1.364.686";</script>
+<script>var VER = "1.364.839";</script>
 <script src="ios.js"></script>
 <script src="js/tilt.js"></script>
 <script>if (matchMedia('(pointer: coarse)').matches) { let m; try { m = JSON.parse(localStorage.getItem('zq-set') || '{}').str; } catch { /* yaddaş bağlıdır */ } if (!m || m === 'tilt') Tilt.boot(); }</script>
 <script src="js/three.min.js"></script>
+<script>window.THREE || document.write('<script src="js/three.min.js"><\/script>')</script>
+<script src="js/cihaz.js"></script>
 <script src="js/core.js"></script>
 <script src="js/render.js"></script>
 <script src="js/assets.js"></script>

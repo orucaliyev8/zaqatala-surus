@@ -47,7 +47,7 @@
   // hər kadr: kamera, maşın və faranın işığı
   S.flow = function (cam, vel, car, beam) {
     const o = S.sn; if (!o.visible) return; const u = o.material.uniforms; u.c.value.copy(cam.position); u.v.value.copy(vel); cam.getWorldDirection(u.cf.value); if (car) { u.cp.value.set(car.x, car.y, car.z, 0); u.fd.value.set(-Math.sin(car.yaw), 0, -Math.cos(car.yaw)); u.bm.value.set(1, .97, .90).multiplyScalar((beam || 0) * .0021); }
-    u.px.value = Gfx.rt ? Gfx.rt.height : innerHeight; const q = World.q === World.Q.low ? 'low' : World.q === World.Q.high ? 'high' : 'mid'; o.geometry.instanceCount = S.snow ? CNT[q] * { rain: 1, cloud: .45, fog: .35, clear: .14 }[S.weather] | 0 : q === 'low' ? 60 : 130;
+    u.px.value = Gfx.rt ? Gfx.rt.height : innerHeight; const q = World.q.lo ? 'low' : World.q === World.Q.high ? 'high' : 'mid'; o.geometry.instanceCount = S.snow ? CNT[q] * { rain: 1, cloud: .45, fog: .35, clear: .14 }[S.weather] | 0 : q === 'low' ? 60 : 130;
   };
   // fəsil dəyişəndə zərrələrin növü: qar yavaş və yumşaq düşür
   S.kind = function (hz) {

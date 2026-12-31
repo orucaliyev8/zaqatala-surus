@@ -24,7 +24,7 @@ const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI)
 Z.fetchAll = async function (onProg) {
   const list = [['height', 103], ['far', 354], ['trees', 1383], ['roads', 309], ['buildings', 867], ['land', 63], ['misc', 9], ['signs', 6], ['s_map', 573], ['s_bld', 658], ['t_yard', 985]];
   const total = list.reduce((a, b) => a + b[1], 0) * 1024; let got = 0; const out = {};
-  await Promise.all(list.map(async ([n]) => {
+  await Promise.all(list.map(([n]) => Res.again(async () => {
     const r = await fetch('data/' + n + '.json');
     if (!r.ok) throw new Error(n + ' ' + r.status);
     if (r.body && r.body.getReader) {
@@ -32,17 +32,18 @@ Z.fetchAll = async function (onProg) {
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProg(Math.min(1, got / total)); }
       out[n] = JSON.parse(await new Blob(parts).text());
     } else out[n] = await r.json();
-  }));
+  })));
   return out;
 };
 
 Z.bytes = b => { const s = atob(b), n = s.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i); return a; };
 // ---------- ağaclar: hər birinin yeri, hündürlüyü və çətir eni (Meta/WRI 1 m ağac hündürlüyü xəritəsi); 4 bayt/ağac
 Z.initTrees = function (d) { Z.tr = { s: new Uint32Array(Z.NC + 1), x: new Float32Array(0), z: new Float32Array(0), h: new Float32Array(0), w: new Float32Array(0), f: new Uint8Array(0) }; Z.addTrees(d, Z.AR[0]); };
-Z.addTrees = function (d, A) {
-  const N = d.n.reduce((a, b) => a + b, 0), a = Z.bytes(d.b), t = Z.tr, M = t.x.length; for (const k of 'xzhwf') { const o = new t[k].constructor(M + N); o.set(t[k]); t[k] = o; } let i = 0;
-  t.x = t.x.subarray(M); t.z = t.z.subarray(M); t.w = t.w.subarray(M); t.h = t.h.subarray(M); t.f = t.f.subarray(M);
-  d.n.forEach((n, c) => { const x0 = A.X0 + c % A.nc * Z.CH, z0 = A.Z0 + (c / A.nc | 0) * Z.CH; let q = 0; for (let k = 0; k < n; k++, i++) { q += a[i]; const m = a[2 * N + i], h = a[3 * N + i]; t.x[i] = x0 + ((a[N + i] << 2 | m >> 6) + .5) * Z.CH / 1024; t.z[i] = z0 + ((q << 2 | m >> 4 & 3) + .5) * Z.CH / 1024; t.w[i] = 1.5 + (m & 15) * .9; t.h[i] = 2 + (h >> 2) * .5; t.f[i] = h & 3; } t.s[A.c0 + c + 1] = M + i; }); for (let c = A.c0 + d.n.length + 1; c <= Z.NC; c++) t.s[c] = M + N; for (const k of 'xzhwf') t[k] = new t[k].constructor(t[k].buffer);
+Z.addTrees = function (d, A) { const g = Z.treesG(d, A); while (!g.next().done); };
+Z.treesG = function* (d, A) { // yeni ağaclar ayrıca massivdə açılır, sonda bir anda köhnələrə qoşulur
+  const N = d.n.reduce((a, b) => a + b, 0), a = Z.bytes(d.b), t = Z.tr, M = t.x.length, o = {}, S = []; for (const k of 'xzhwf') { o[k] = new t[k].constructor(M + N); o[k].set(t[k]); } let i = 0; yield;
+  for (let c = 0; c < d.n.length; c++) { const n = d.n[c], x0 = A.X0 + c % A.nc * Z.CH, z0 = A.Z0 + (c / A.nc | 0) * Z.CH; let q = 0; for (let k = 0; k < n; k++, i++) { const e = M + i; q += a[i]; const m = a[2 * N + i], h = a[3 * N + i]; o.x[e] = x0 + ((a[N + i] << 2 | m >> 6) + .5) * Z.CH / 1024; o.z[e] = z0 + ((q << 2 | m >> 4 & 3) + .5) * Z.CH / 1024; o.w[e] = 1.5 + (m & 15) * .9; o.h[e] = 2 + (h >> 2) * .5; o.f[e] = h & 3; } S.push(M + i); yield; }
+  for (const k of 'xzhwf') t[k] = o[k]; S.forEach((v, c) => { t.s[A.c0 + c + 1] = v; }); for (let c = A.c0 + d.n.length + 1; c <= Z.NC; c++) t.s[c] = M + N;
 };
 // ağacın növü və ölçüsü: hündürlük, çətir və işarələrdən (2 = qışda yaşıl, 1 = nazik uca)
 Z.TH = [11.9, 7.3, 15.9, 12.5, 2.4, 18, 18, 4.9, 6.0]; Z.TW = [11.7, 5.2, 4.1, 8.8, 3.5, 14, 14, 5.6, 6.2];
@@ -282,11 +283,11 @@ Z.initPlaces = function () {
 Z.southDone = false;
 Z.loadSouth = () => Z.sP || (Z.sP = (async () => {
   const js = async n => { for (let k = 0; ; k++) try { const r = await fetch('data/' + n + '.json'); if (!r.ok) throw new Error(n + ' ' + r.status); return await r.json(); } catch (e) { if (k > 2) throw e; await new Promise(r => setTimeout(r, 900 << k)); } };
-  const im = async n => { for (let k = 0; ; k++) try { return Res.img[n] = await Res.im('tex/' + n + '.webp'); } catch (e) { if (k > 2) throw e; await new Promise(r => setTimeout(r, 900 << k)); } };
+  const im = async n => { for (let k = 0; ; k++) try { return Res.img[n] = await Res.pic('tex/' + n + '.webp', 1); } catch (e) { if (k > 2) throw e; await new Promise(r => setTimeout(r, 900 << k)); } };
   const [T, F, Y, H] = await Promise.all([js('s_trees'), js('s_far'), js('s_yard'), js('s_hgt').catch(() => null), im('sat_s1'), im('sat_s2'), im('sat_s3'), im('sat_s4'), im('mid2_c'), im('mid2_n')]);
   // ölçülmüş hündürlük: mərtəbə və kürsü (data/s_hgt.json ayrıca lisenziyalıdır, olmasa təxmini mərtəbə qalır)
   if (H) for (let i = 0; i < H.v.length; i++) { const c = H.v.charCodeAt(i) - 48; if (c > 3) Z.bld[Z.nB + i].f = c >> 2; }
   Z.yv = i => Y.v.charCodeAt(i) - 48 + (H ? (H.v.charCodeAt(i) - 48 & 3) * 2 : 0); Z.yard = { c: Object.assign({}, Z.yt.c, Y.c), i: Z.yt.i.concat(Y.i) };
-  for (let k = 0; k < 4; k++) { Z.addTrees(T[k], Z.AR[k + 1]); await new Promise(r => setTimeout(r, 30)); }
-  for (let k = 1; k < 5; k++) Z.AR[k].ready = true; Sky.farSouth(F); Z.southDone = true;
+  for (let k = 0; k < 4; k++) { await Gfx.slow(Z.treesG(T[k], Z.AR[k + 1])); T[k] = null; }
+  for (let k = 1; k < 5; k++) Z.AR[k].ready = true; await Sky.farSouth(F); Z.southDone = true;
 })().catch(e => { console.error(e); Z.sP = null; throw e; }));

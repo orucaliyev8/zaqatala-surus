@@ -9,13 +9,15 @@ const Tex = {};
   Tex.glow = () => { const [c, x] = mk(128); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
 
   // ---- massivlər: 18 səth, 24 fasad lövhəsi, 5 ağac növü
-  Tex.init = function (q, ani, U) {
+  Tex.size = q => q === 'high' ? [1024, 512] : q === 'mid' ? [512, 512] : [256, 256]; // [səth, fasad və yarpaq] lövhəsinin tərəfi
+  Tex.init = function (qt, ani, U) {
+    const q = qt === 'min' ? 'low' : qt;
     if (Tex.U) { for (const k of ['tSC', 'tSN', 'tRx', 'tFC', 'tFN', 'tFM', 'tSg']) Tex.U[k].value.dispose(); for (const k of ['leaf', 'bark', 'barkN', 'ot', 'water']) Tex[k].dispose(); }
-    const S = q === 'high' ? 1024 : q === 'mid' ? 512 : 256, F = q === 'low' ? 256 : 512, I = Res.img, whole = k => (x, s) => x.drawImage(I[k], 0, 0, s, s), cell = (k, n) => (x, s) => { if (n > 22) { const i = I['facade2_' + k], h = i.height; x.drawImage(i, (n - 23) * h, 0, h, h, 0, 0, s, s); return; } const i = I['facade_' + k], w = i.width / 6; x.drawImage(i, (n % 6) * w, (n / 6 | 0) * w, w, w, 0, 0, s, s); }, col = (k, n, m) => (x, s) => { const i = I[k], w = i.width / m; x.clearRect(0, 0, s, s); x.drawImage(i, n * w, 0, w, w, 0, 0, s, s); };
-    const A = Tex.U = { tSC: { value: Res.array(Res.SURF.map(k => whole('s_' + k)), S, true, ani) }, tSN: { value: Res.array(Res.SURF.map(k => whole('n_' + k)), S, false, ani) }, tRx: { value: Res.tex('road_x', false, true, ani) }, tNz: U.noise, uWet: U.wet, uNight: U.lit, uT: U.time, uSn: U.snow, uSe: U.sea };
-    const n24 = [...Array(30).keys()]; A.tFC = { value: Res.array(n24.map(n => cell('c', n)), F, true, ani) }; A.tFN = { value: Res.array(n24.map(n => cell('n', n)), F, false, ani) }; A.tFM = { value: Res.array(n24.map(n => cell('m', n)), F, false, ani) };
+    const [S, F] = Tex.size(q), I = Res.img, whole = k => (x, s) => x.drawImage(I[k], 0, 0, s, s), cell = (k, n) => (x, s) => { if (n > 22) { const i = I['facade2_' + k], h = i.height; x.drawImage(i, (n - 23) * h, 0, h, h, 0, 0, s, s); return; } const i = I['facade_' + k], w = i.width / 6; x.drawImage(i, (n % 6) * w, (n / 6 | 0) * w, w, w, 0, 0, s, s); }, col = (k, n, m) => (x, s) => { const i = I[k], w = i.width / m; x.clearRect(0, 0, s, s); x.drawImage(i, n * w, 0, w, w, 0, 0, s, s); };
+    const A = { tSC: { value: Res.array(Res.SURF.map(k => whole('s_' + k)), S, true, ani) }, tSN: { value: Res.array(Res.SURF.map(k => whole('n_' + k)), S, false, ani) }, tRx: { value: Res.tex('road_x', false, true, ani) }, tNz: U.noise, uWet: U.wet, uNight: U.lit, uT: U.time, uSn: U.snow, uSe: U.sea };
+    const n24 = [...Array(30).keys()]; A.tFC = { value: Res.array(n24.map(n => cell('c', n)), F, true, ani) }; A.tFN = { value: Res.array(n24.map(n => cell('n', n)), F, false, ani) }; A.tFM = { value: Res.array(n24.map(n => cell('m', n)), q === 'mid' ? 256 : F, false, ani) };
     const n6 = [0, 1, 2, 3, 4, 5 /* qoz */], qz = (k, q) => n6.map(n => n < 5 ? col(k, n, 5) : col('qoz', q, 4)); const bg = q => (n => (x, s) => { const i = I.bag, h = i.height / 2; x.clearRect(0, 0, s, s); x.drawImage(i, n * h, q * h, h, h, 0, 0, s, s); }), b3 = [0, 1, 2]; Tex.leaf = Res.array([...qz('leaves', 0), ...b3.map(bg(0)), Flora.twigs(0, 0), Flora.twigs(1, 0)], F, true, 2, [...qz('leaves_a', 1), ...b3.map(bg(1)), Flora.twigs(0, 1), Flora.twigs(1, 1)]); Tex.ot = Res.array(b3.map(n => bg(0)(n + 3)), F, true, 2, b3.map(n => bg(1)(n + 3))); Tex.ot.wrapS = Tex.ot.wrapT = THREE.ClampToEdgeWrapping; Tex.bark = Res.array(qz('bark_c', 2), F, true, 2); Tex.barkN = Res.array(qz('bark_n', 3), F, false, 2); Tex.water = Res.tex('water_n', false);
-    A.tSg = { value: Tex.signs(ani) }; Tex.q = q;
+    A.tSg = { value: Tex.signs(ani) }; if (Tex.U) for (const k in A) Tex.U[k].value = A[k].value; else Tex.U = A; Tex.q = q; Tex.gen = (Tex.gen || 0) + 1; Res.texFree(); // obyekt eyni qalır: köhnə materiallar da yeni teksturanı görür
   };
   // mağaza lövhələri: ümumi sözlər (real dükan adları deyil)
   Tex.signs = function (ani) {

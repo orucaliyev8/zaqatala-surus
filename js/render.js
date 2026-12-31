@@ -44,7 +44,10 @@ const Gfx = { U: { sunVis: 1 } };
   G.run = (m, rt) => { tri.material = m; G.r.setRenderTarget(rt); G.r.render(sc, oc); };
 
   G.init = function (r) {
-    G.r = r; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; G.ok = !!(r.extensions.get('EXT_color_buffer_float') || r.extensions.get('EXT_color_buffer_half_float'));
+    G.r = r; { const sm = r.shadowMap, f = sm.render; let k = 0; const D = [0, 1].map(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+      // çoxlu nüsxəli obyektin öz kölgə materialı var: bir material iki növ obyekt arasında gedib-gəlsə, hər kadrda yenidən seçilir
+      G.inst = sc => sc.traverse(o => { if (o.isInstancedMesh && o.castShadow && !o.customDepthMaterial && !Array.isArray(o.material) && !o.material.alphaMap && !(o.material.alphaTest > 0) && !o.material.clippingPlanes) o.customDepthMaterial = D[o.instanceColor ? 1 : 0]; });
+      sm.render = (...a) => { if (!a[0].length) return; if (!(k++ % 40)) G.inst(a[1]); CarModel.shM.visible = true; try { f.apply(sm, a); } finally { CarModel.shM.visible = false; } }; } r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; G.ok = !!(r.extensions.get('EXT_color_buffer_float') || r.extensions.get('EXT_color_buffer_half_float'));
     G.ao = pass(`uniform highp sampler2D tD; uniform vec2 px, nf, tn, of; uniform float R;
       float lin(vec2 q){ float d=texture2D(tD,q).r*2.-1.; return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)); }
       vec3 P(vec2 q){ q=(floor(q/px)+.5)*px; float z=lin(q); return vec3((q*2.-1.+of)*tn*z,-z); }
@@ -106,10 +109,33 @@ const Gfx = { U: { sunVis: 1 } };
   };
   // maşının ətrafı: hər kadrda kubun bir üzü çəkilir, lakda və şüşədə görünür
   G.probeInit = () => { const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(.4, 260, rt); cc.coordinateSystem = G.r.coordinateSystem; cc.updateCoordinateSystem(); G.probe = { rt, cc, i: 0 }; const b = new Uint8Array([0, 0, 0, 255]), z = () => { const t = new THREE.DataTexture(b, 1, 1); t.needsUpdate = true; return t; }; G.probe.none = new THREE.CubeTexture(Array.from({ length: 6 }, z)); G.probe.none.needsUpdate = true; CarModel.ref.tRef.value = rt.texture; CarModel.ref.tRear.value = G.white; };
+  // oyunçu maşını gizlədilir, amma farası yanılı qalır: işıqların sayı dəyişsə bütün şeyderlər yenidən tərcümə olunardı
+  const parts = h => { const o = []; const f = g => { for (const c of g.children) { if (c.isLight || c.isLightHolder) continue; let l = false; c.traverse(q => { if (q.isLight) l = true; }); if (l && !c.isMesh) f(c); else if (c.visible) o.push(c); } }; for (const g of h) { let l = false; g.traverse(q => { if (q.isLight) l = true; }); if (l) f(g); else if (g.visible) o.push(g); } return o; };
   // arxa görüntü: salon kamerasında güzgülər üçün
   G.rearStep = function (scene, mdl, hide) { const r = G.r, f = CarModel.ref; if (!G.rear) { G.rear = { rt: new THREE.WebGLRenderTarget(640, 224, { type: THREE.HalfFloatType, samples: 2 }), cam: new THREE.PerspectiveCamera(30, 640 / 224, .3, 900) }; } const c = G.rear.cam; mdl.body.updateMatrixWorld(true); c.position.set(0, mdl.eye[1] + .05, .3).applyMatrix4(mdl.body.matrixWorld); c.quaternion.setFromRotationMatrix(mdl.body.matrixWorld).multiply(G.rear.q || (G.rear.q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.03, Math.PI, 0, 'YXZ')))); c.updateMatrixWorld();
-    const v = hide.map(h => h.visible); hide.forEach(h => { h.visible = false; }); f.uRearOn.value = 0; f.tRear.value = G.white; r.shadowMap.autoUpdate = false; r.setRenderTarget(G.rear.rt); r.clear(); Sky.render(c); r.render(scene, c); r.shadowMap.autoUpdate = true; r.setRenderTarget(null); hide.forEach((h, k) => { h.visible = v[k]; }); f.tRear.value = G.rear.rt.texture; f.uRear.value.multiplyMatrices(c.projectionMatrix, G.rear.m4 = new THREE.Matrix4().extractRotation(c.matrixWorldInverse)); f.uRearOn.value = 1; };
-  G.probeStep = function (scene, x, y, z, hide) { const p = G.probe, r = G.r, c = p.cc.children[p.i % 6]; if (p.i === 0) CarModel.ref.uRef.value = 0; p.cc.position.set(x, y, z); p.cc.updateMatrixWorld(true); const v = hide.map(h => h.visible); hide.forEach(h => { h.visible = false; }); const u = CarModel.ref.uRef.value; CarModel.ref.uRef.value = 0; CarModel.ref.tRef.value = p.none; r.shadowMap.autoUpdate = false; r.setRenderTarget(p.rt, p.i % 6); r.clear(); Sky.render(c, true); r.render(scene, c); r.shadowMap.autoUpdate = true; r.setRenderTarget(null); hide.forEach((h, k) => { h.visible = v[k]; }); CarModel.ref.tRef.value = p.rt.texture; CarModel.ref.uRef.value = ++p.i >= 6 ? 1 : u; };
+    const hid = parts(hide); for (const h of hid) h.visible = false; f.uRearOn.value = 0; f.tRear.value = G.white; r.shadowMap.autoUpdate = false; r.setRenderTarget(G.rear.rt); r.clear(); Sky.render(c); r.render(scene, c); r.shadowMap.autoUpdate = true; r.setRenderTarget(null); for (const h of hid) h.visible = true; f.tRear.value = G.rear.rt.texture; f.uRear.value.multiplyMatrices(c.projectionMatrix, G.rear.m4 = new THREE.Matrix4().extractRotation(c.matrixWorldInverse)); f.uRearOn.value = 1; };
+  G.probeStep = function (scene, x, y, z, hide) { const p = G.probe, r = G.r, c = p.cc.children[p.i % 6]; if (p.i === 0) CarModel.ref.uRef.value = 0; p.cc.position.set(x, y, z); p.cc.updateMatrixWorld(true); const hid = parts(hide); for (const h of hid) h.visible = false; const u = CarModel.ref.uRef.value; CarModel.ref.uRef.value = 0; CarModel.ref.tRef.value = p.none; r.shadowMap.autoUpdate = false; r.setRenderTarget(p.rt, p.i % 6); r.clear(); Sky.render(c, true); r.render(scene, c); r.shadowMap.autoUpdate = true; r.setRenderTarget(null); for (const h of hid) h.visible = true; CarModel.ref.tRef.value = p.rt.texture; CarModel.ref.uRef.value = ++p.i >= 6 ? 1 : u; };
+  // yeni həndəsə və şəkil GPU-ya əvvəlcədən, növbə ilə göndərilir; kamera dönəndə kadr ilişmir
+  { const sc = new THREE.Scene(), cm = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide }); let rt; sc.matrixWorldAutoUpdate = false;
+    G.push = o => { if (!o.geometry || !G.r) return; const m = o.material, f = o.frustumCulled, v = o.visible, p = o.parent, r = G.r, a = r.shadowMap.autoUpdate, t = r.getRenderTarget(); rt = rt || new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); o.material = mt; o.frustumCulled = false; o.visible = true; sc.children[0] = o; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.render(sc, cm); r.setRenderTarget(t); r.shadowMap.autoUpdate = a; sc.children.length = 0; o.material = m; o.frustumCulled = f; o.visible = v; o.parent = p; };
+    G.pushTex = t => { if (G.r) G.r.initTexture(t); };
+    // böyük şəkil GPU-ya zolaq-zolaq gedir (bir kadrda bir neçə zolaq), mipmap sonda qurulur
+    G.strips = function* (src, srgb, ani, w = src.width, h = src.height, flip = false) {
+      const t = new THREE.FramebufferTexture(w, h), H = 128, c = document.createElement('canvas'), x = c.getContext('2d', { alpha: false }), k = src.height / h, p = new THREE.Vector2(); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = flip; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = ani; t.generateMipmaps = true; G.r.initTexture(t); t.generateMipmaps = false; c.width = w; c.height = H; x.imageSmoothingQuality = 'high'; yield;
+      for (let y = 0; y < h; y += H) { const n = Math.min(H, h - y); if (n !== c.height) c.height = n; x.drawImage(src, 0, (flip ? h - y - n : y) * k, src.width, n * k, 0, 0, w, n); if (y + n >= h) { yield; t.generateMipmaps = true; } p.set(0, y); G.r.copyTextureToTexture(p, { image: c }, t); yield; }
+      c.width = c.height = 1; return t;
+    };
+    // generatoru oyunun kadrları arasında, hər dəfə `ms` qədər işlədir
+    G.slow = async (g, ms = 3) => { let r, t = performance.now(); while (!(r = g.next()).done) if (performance.now() - t > ms) { await new Promise(r => setTimeout(r, G.run ? 20 : 0)); t = performance.now(); } return r.value; }; }
+  // yükləmə pərdəsi arxasında bütün şeyderlər tərcümə olunur və bir dəfə çəkilir ki, sürəndə kadr dayanmasın
+  G.warm = async (scene, cam) => {
+    const r = G.r, rt = G.wrt = G.wrt || new THREE.WebGLRenderTarget(32, 32, { type: G.ok ? THREE.HalfFloatType : THREE.UnsignedByteType }), keep = [], T = r.shadowMap; if (G.dead) return;
+    r.setRenderTarget(rt); try { await Promise.race([r.compileAsync(scene, cam), new Promise(f => setTimeout(f, 20000))]); } catch (e) { console.warn(e); } if (G.dead) return;
+    for (const l of [Sky.sun2]) if (l.castShadow) l.shadow.needsUpdate = true;
+    scene.traverse(o => { if (o === scene || o.isLight) return; let p = o; while (p && !p.isLight) p = p.parent; if (p) return; keep.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); T.autoUpdate = true;
+    try { r.setRenderTarget(rt); r.clear(); Sky.render(cam); r.render(scene, cam); } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } }
+    G.begin(); Sky.render(cam); r.render(scene, cam); G.end(cam, 0); G.first = true;
+  };
   G.free = () => { for (const k of ['rt', 'aoA', 'aoB', ...Array(6).keys()]) { const t = G[k]; if (t) { t.depthTexture?.dispose(); t.dispose(); G[k] = null; } } };
   // q: {ss: MSAA, ao, bloom, mb}
   G.setup = function (w, h, q) {
@@ -117,16 +143,16 @@ const Gfx = { U: { sunVis: 1 } };
     const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); G.rt = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, depthTexture: dt, samples: q.ss });
     if (q.ao) { const a = { ...o, type: THREE.HalfFloatType }; const x = Math.max(2, w >> 1), y = Math.max(2, h >> 1); G.aoA = new THREE.WebGLRenderTarget(x, y, a); G.aoB = new THREE.WebGLRenderTarget(x, y, a); if (G.ao.defines.N !== q.ao) { G.ao.defines.N = q.ao; G.ao.needsUpdate = true; } }
     G.nb = q.bloom; for (let i = 0; i < G.nb; i++) G[i] = new THREE.WebGLRenderTarget(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)), o); G.ups = [];
-    const D = {}; if (q.mb) D.MB = 1; if (q.sharp) D.SHARP = 1; if (q.ao) D.SSR = 1; G.fin.defines = D; G.fin.needsUpdate = true; G.first = true;
+    const D = {}; if (q.mb) D.MB = 1; if (q.sharp) D.SHARP = 1; if (q.ao) D.SSR = 1; if (JSON.stringify(G.fin.defines) !== JSON.stringify(D)) { G.fin.defines = D; G.fin.needsUpdate = true; } G.first = true;
   };
   G.begin = () => { G.r.info.reset(); G.r.setRenderTarget(G.rt); G.r.clear(); };
   G.end = function (cam, dt) {
     const r = G.r, q = G.q, U = G.fin.uniforms, pe = cam.projectionMatrix.elements; const setD = m => { m.uniforms.nf.value.set(cam.near, cam.far); m.uniforms.tn.value.set(1 / pe[0], 1 / pe[5]); m.uniforms.of.value.set(pe[8], pe[9]); m.uniforms.tD.value = G.rt.depthTexture; };
-    if (q.ao) { setD(G.ao); G.ao.uniforms.px.value.set(1 / G.w, 1 / G.h); G.run(G.ao, G.aoA); G.blur.uniforms.tA.value = G.aoA.texture; G.blur.uniforms.px.value.set(2 / G.w, 2 / G.h); G.run(G.blur, G.aoB); }
+    const ao = q.ao && G.aoOn !== 0; if (ao) { setD(G.ao); G.ao.uniforms.px.value.set(1 / G.w, 1 / G.h); G.run(G.ao, G.aoA); G.blur.uniforms.tA.value = G.aoA.texture; G.blur.uniforms.px.value.set(2 / G.w, 2 / G.h); G.run(G.blur, G.aoB); }
     if (G.nb) { let s = G.rt; for (let i = 0; i < G.nb; i++) { G.down.uniforms.tA.value = s.texture; G.down.uniforms.px.value.set(1 / s.width, 1 / s.height); G.down.uniforms.th.value = i ? 0 : G.thr || 1.6; G.run(G.down, G[i]); s = G[i]; }
       r.autoClear = false; G.up.blending = THREE.CustomBlending; G.up.blendSrc = THREE.OneFactor; G.up.blendDst = THREE.OneFactor; for (let i = G.nb - 1; i > 0; i--) { G.up.uniforms.tB.value = G.black; G.up.uniforms.tA.value = G[i].texture; G.up.uniforms.px.value.set(1 / G[i].width, 1 / G[i].height); G.run(G.up, G[i - 1]); } }
-    setD(G.fin); U.tA.value = G.rt.texture; U.tO.value = q.ao ? G.aoB.texture : G.white; U.tB.value = G.nb ? G[0].texture : G.black; U.px.value.set(1 / G.w, 1 / G.h); U.ao.value = q.ao ? .95 : 0; U.bl.value = G.nb ? G.bloomK || .05 : 0; U.t.value = performance.now() * .001 % 600; U.wet.value = Sky.wet ? 1 : 0; U.cw.value.copy(cam.matrixWorld); U.tN.value = World.U.noise.value; U.ex.value = G.ex || 1;
+    setD(G.fin); U.tA.value = G.rt.texture; U.tO.value = ao ? G.aoB.texture : G.white; U.tB.value = G.nb ? G[0].texture : G.black; U.px.value.set(1 / G.w, 1 / G.h); U.ao.value = ao ? .95 : 0; U.bl.value = G.nb ? G.bloomK || .05 : 0; U.t.value = performance.now() * .001 % 600; U.wet.value = Sky.wet ? 1 : 0; U.cw.value.copy(cam.matrixWorld); U.tN.value = World.U.noise.value; U.ex.value = G.ex || 1;
     // pv: əvvəlki kadrın proyeksiyası × indiki kameradan dünyaya
-    U.mb.value = q.mb && !G.first && dt > 0 && dt < .09 ? Math.min(1, .5 * (1 / 60) / dt * 1.2) : 0; U.pv.value.multiplyMatrices(G.pm, cam.matrixWorld); G.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G.first = false; G.run(G.fin, null);
+    U.mb.value = q.mb && G.mbOn !== 0 && !G.first && dt > 0 && dt < .09 ? Math.min(1, .5 * (1 / 60) / dt * 1.2) : 0; U.pv.value.multiplyMatrices(G.pm, cam.matrixWorld); G.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G.first = false; G.run(G.fin, null);
   };
 }

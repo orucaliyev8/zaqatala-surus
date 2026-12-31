@@ -2,7 +2,7 @@
 const People = { cast: [], n: 0, clips: null, max: 12 };
 {
   const P = People, BN = 53, CAP = 28, HEAD = 6, NECK = 5, ORD = ['m9', 'f3', 'm5', 'f1', 'm2', 'f6', 'm7', 'f5', 'm4', 'f7', 'm8', 'f2', 'm1', 'f4', 'm3', 'm6'];
-  const Q = { low: [8, 512, 512, [6, 24]], mid: [12, 768, 512, [9, 32]], high: [16, 1024, 768, [13, 42]] };
+  const Q = { min: [5, 256, 256, [5, 18]], low: [8, 512, 512, [6, 24]], mid: [12, 768, 512, [9, 32]], high: [16, 1024, 768, [13, 42]] };
   const open = ab => { const n = new Uint32Array(ab, 0, 1)[0]; return [JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), 4 + n]; };
   let clips = null, tex, row = 0, scene, R, q = Q.mid, a2c = true, busy = false, wait = 0;
   // ---- yükləmə
@@ -13,16 +13,18 @@ const People = { cast: [], n: 0, clips: null, max: 12 };
     // saç tutamlarının normalı başdan kənara baxsın, yoxsa bəzi tellər qaralır
     { const N = at.normal.array, U = at.uv.array; for (let i = 0; i < nv; i++) { const v = 1 - U[i * 2 + 1] / 65535; if (v < .616 || v > .845 || U[i * 2] / 65535 < .6255) continue; const y = ps[i * 3 + 1], rx = ps[i * 3], ry = y - clamp(y, H.h - .30, H.h - .13), rz = ps[i * 3 + 2] - .005, l = Math.hypot(rx, ry, rz) || 1, r = [rx / l, ry / l, rz / l], n = [N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127], s = r[0] * n[0] + r[1] * n[1] + r[2] * n[2] < 0 ? -.45 : .45, o = r.map((x, k) => x + n[k] * s), m = Math.hypot(...o); for (let k = 0; k < 3; k++) N[i * 4 + k] = Math.round(o[k] / m * 127); } }
     A.geo = H.i.map(([p, c]) => { const g = new THREE.BufferGeometry(); for (const x in at) g.setAttribute(x, at[x]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ab, o + p, c), 1)); g.setAttribute('pr', new THREE.InstancedBufferAttribute(new Float32Array(k[0] === 'p' ? 8 : 4), 1)); return g; });
-    A.cop = k[0] === 'p'; for (const c of clips[A.s]) if (!c.x || A.cop) A.yo[c.k] = sole(A, c); mats(A); A.im = A.geo.map((g, l) => { const m = new THREE.InstancedMesh(g, A.mat, A.cop ? 8 : 4); m.customDepthMaterial = A.dep; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; scene.add(m); return m; }); P.cast.push(A); return A;
+    A.cop = k[0] === 'p'; for (const c of clips[A.s]) if (!c.x || A.cop) A.yo[c.k] = sole(A, c); await nap(); mats(A, await skins(A)); A.im = A.geo.map((g, l) => { const m = new THREE.InstancedMesh(g, A.mat, A.cop ? 8 : 4); m.customDepthMaterial = A.dep; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; scene.add(m); return m; }); P.cast.push(A); return A;
   }
   // ayağın altı yerə dəysin: hər hərəkət üçün düzəliş
   function sole(A, c) { let lo = 9; for (let f = 0; f < c.n; f += 2) { sample(c, f, q1, r1); fk(A, q1, r1, 0, 0); for (const [b, x, y, z] of A.sole) { const o = b * 12; lo = Math.min(lo, out[o + 4] * x + out[o + 5] * y + out[o + 6] * z + out[o + 7]); } } return lo > 8 ? 0 : -lo; }
-  const shrink = (im, w, srgb) => { let s = im; if (w < im.width) { s = document.createElement('canvas'); s.width = w; s.height = Math.round(im.height * w / im.width); const x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, s.width, s.height); } const t = new THREE.Texture(s); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = World.q.ani; t.needsUpdate = true; R.initTexture(t); return t; };
+  const nap = () => new Promise(r => setTimeout(r, 16)), small = (im, w) => { if (w >= im.width) return im; const s = document.createElement('canvas'); s.width = w; s.height = Math.round(im.height * w / im.width); const x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, s.width, s.height); return s; };
+  const skins = async A => { const o = []; for (const k of [0, 1]) { const s = small(A.img[k], q[1 + k]); await nap(); o.push(await Gfx.slow(Gfx.strips(s, !k, World.q.ani, s.width, s.height, true))); if (s.getContext) s.width = 1; await nap(); } return o; };
+  const shrink = (im, w, srgb) => { let s = im; if (w < im.width) { s = document.createElement('canvas'); s.width = w; s.height = Math.round(im.height * w / im.width); const x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, s.width, s.height); } const t = new THREE.Texture(s); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = World.q.ani; t.needsUpdate = true; R.initTexture(t); t.source.data = null; if (s.getContext) s.width = 1; return t; };
   // ---- material: dəri çəkiləri, normal xəritəsi, saç şəffaflığı, dəridən keçən işıq
   const VH = `attribute vec4 bi,bw; attribute float pr; uniform highp sampler2D tBn; varying float vPy,vPc,vPx; vec4 K0,K1,K2;
     void skn(){ vPc=fract(pr)*2.5; vPx=step(63.5,pr); K0=K1=K2=vec4(0.); int y=int(mod(pr,64.)+.5); for(int k=0;k<4;k++){ float w=bw[k]; if(w<=0.) continue; int x=int(bi[k]+.5)*3; K0+=w*texelFetch(tBn,ivec2(x,y),0); K1+=w*texelFetch(tBn,ivec2(x+1,y),0); K2+=w*texelFetch(tBn,ivec2(x+2,y),0); } }\n`, POS = 'transformed=vec3(dot(K0,vec4(position,1.)),dot(K1,vec4(position,1.)),dot(K2,vec4(position,1.)));';
-  function mats(A) {
-    if (A.t) A.t.forEach(t => t.dispose()); if (A.mat) { A.mat.dispose(); A.dep.dispose(); } const [c, n] = A.t = [shrink(A.img[0], q[1], true), shrink(A.img[1], q[2], false)], un = { tBn: { value: tex }, tPn: { value: n } }, sh = a2c;
+  function mats(A, T) {
+    if (A.t) A.t.forEach(t => t.dispose()); if (A.mat) { A.mat.dispose(); A.dep.dispose(); } const [c, n] = A.t = T || [shrink(A.img[0], q[1], true), shrink(A.img[1], q[2], false)], un = { tBn: { value: tex }, tPn: { value: n } }, sh = a2c;
     const m = A.mat = new THREE.MeshStandardMaterial({ map: c, side: THREE.DoubleSide, alphaTest: sh ? .08 : .5, alphaToCoverage: sh }); m.customProgramCacheKey = () => 'ppl' + sh + !!A.cop;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, un); s.vertexShader = VH + s.vertexShader.replace('#include <beginnormal_vertex>', 'skn(); vec3 objectNormal=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal));').replace('#include <begin_vertex>', `vec3 ${POS} vPy=transformed.y;`);
@@ -72,7 +74,7 @@ const People = { cast: [], n: 0, clips: null, max: 12 };
   P.sit = async function () { if (clips.m.a) return; const ab = await Res.buf('ppl/anim3.json'), [H, o] = open(ab); for (const c of H.c) { c.q = new Int16Array(ab, o + c.q, c.n * BN * 4); c.r = new Int16Array(ab, o + c.r, c.n * 3); c.fps = c.n / c.d; clips[c.g].push(c); clips[c.g][c.k] = c; for (const A of P.cast) if (A.s === c.g) A.yo[c.k] = sole(A, c); } };
   // sağ əl jezli tutur: barmaqlar bükülür
   const RH = 29, curl = (b, a) => { const i = b * 4, s = Math.sin(a / 2), c = Math.cos(a / 2), x = q1[i], y = q1[i + 1], z = q1[i + 2], w = q1[i + 3]; q1[i] = x * c + y * s; q1[i + 1] = y * c - x * s; q1[i + 2] = z * c + w * s; q1[i + 3] = w * c - z * s; };
-  P.quality = function (k) { const old = q; q = Q[k]; P.max = q[0]; const c = k !== 'low'; if (q === old && c === a2c) return; a2c = c; P.cast.forEach(mats); };
+  P.quality = function (k) { const old = q; q = Q[k]; P.max = q[0]; const c = k !== 'low' && k !== 'min'; if (q === old && c === a2c) return; a2c = c; P.cast.forEach(A => mats(A)); };
   // qalan insanlar oyun gedərkən bir-bir yüklənir
   P.more = function (dt) { if (busy || P.n >= P.max || (wait -= dt) > 0) return; busy = true; person(ORD[P.n]).then(() => { P.n++; wait = .8; }, () => { wait = 8; }).then(() => { busy = false; }); };
   // ən az görünən adamı seç, addımını sürətinə uyğunlaşdır
