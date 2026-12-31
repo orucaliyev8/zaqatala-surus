@@ -230,25 +230,37 @@ Z.at = function (E, s, o) {
 
 // ---------- marşrut (Dijkstra)
 Z.route = function (sx, sz, hx, hz, tx, tz) {
-  const A = Z.nearRoad(sx, sz), B = Z.nearRoad(tx, tz, true, e => e.c < 7); if (!A || !B) return null;
+  let A = Z.nearRoad(sx, sz); const B = Z.nearRoad(tx, tz, true, e => e.c < 7); if (!A || !B) return null;
+  // tır enli və açıq yoldan başlayır: yanındakı həyət yolu və dalan yox
+  if (Z.truck && (A.e.c >= 5 || A.e.w < 5.2 || Z.nodes[A.e.a].e.length < 2 || Z.nodes[A.e.b].e.length < 2)) { const q = Z.nearRoad(sx, sz, true, e => e.c < 5 && e.w >= 5.2 && Z.nodes[e.a].e.length > 1 && Z.nodes[e.b].e.length > 1); if (q && q.d < A.d + 14) A = q; }
   const N = Z.nodes.length, D = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), heap = [];
   const push = (n, d) => { heap.push([d, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[i][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };
-  const E = A.e, vel = e => (e.sp + 8) * (e.surf ? .6 : 1) * (e.c >= 5 ? .7 : 1), o = {}; Z.at(E, A.s, o); const f = o.dx * hx + o.dz * hz; // istiqamət
+  const E = A.e, vel = e => (e.sp + 8) * (e.surf ? .6 : 1) * (e.c >= 5 ? .7 : 1) * (Z.truck ? (e.w < 5.2 ? .22 : e.w < 6 ? .6 : 1) * (e.surf ? .6 : 1) : 1), bk = Z.truck ? 60 : 14, o = {}; Z.at(E, A.s, o); const f = o.dx * hx + o.dz * hz; // istiqamət
   const same = E === B.e && (A.s <= B.s || !E.ow);
   const init = (n, len, pen) => { D[n] = len / vel(E) + pen; push(n, D[n]); };
-  init(E.b, E.len - A.s, f < -.2 ? 14 : 0); if (!E.ow) init(E.a, A.s, f > .2 ? 14 : 0);
+  init(E.b, E.len - A.s, f < -.2 ? bk : 0); if (!E.ow) init(E.a, A.s, f > .2 ? bk : 0);
   const T = B.e, end = n => { let c = Infinity; if (n === T.a) c = B.s / vel(T); if (n === T.b && !T.ow) c = Math.min(c, (T.len - B.s) / vel(T)); return c; };
-  let best = same ? Math.abs(A.s - B.s) / vel(E) + ((B.s - A.s) * f < 0 ? 4 : 0) : Infinity, bn = -1;
+  let path = null;
+  if (Z.truck) { // istiqamətli axtarış: qoşqulu tır yerindəcə geri dönə bilmir, iti döngə də baha başa gəlir
+    const M = Z.edges.length * 2, G = new Float64Array(M).fill(Infinity), P = new Int32Array(M).fill(-1), v = i => { const e = Z.edges[i]; if (!e.hd) { const p = {}, q = {}, l = Math.min(6, e.len * .5); Z.at(e, l, p); Z.at(e, e.len - l, q); e.hd = [Math.atan2(p.dz, p.dx), Math.atan2(q.dz, q.dx)]; } return e.hd; }, si = Z.edges.indexOf(E), ti = Z.edges.indexOf(T), ini = (k, c) => { G[k] = c; push(k, c); }; heap.length = 0;
+    let bs = same && (B.s - A.s) * f >= 0 ? Math.abs(A.s - B.s) / vel(E) : Infinity, bk_ = -1; ini(si * 2 + 1, (E.len - A.s) / vel(E) + (f < -.2 ? bk : 0)); if (!E.ow) ini(si * 2, A.s / vel(E) + (f > .2 ? bk : 0));
+    while (heap.length) { const [d, k] = pop(); if (d > G[k]) continue; if (d >= bs) break; const i = k >> 1, w = k & 1, e = Z.edges[i], n = w ? e.b : e.a, a0 = w ? v(i)[1] : v(i)[0] + Math.PI;
+      for (const j of Z.nodes[n].e) { const u = Z.edges[j]; if (!u.ok || u.c > 7) continue; for (const y of [1, 0]) { if (y ? u.a !== n : u.b !== n || u.ow) continue; if (j === i && y === w && u.a !== u.b) continue; const an = Math.abs(wrapPi((y ? v(j)[0] : v(j)[1] + Math.PI) - a0)), tc = j === i && y !== w ? 70 : an > 2.3 ? 45 : an > 1.9 ? 9 : an > 1.1 ? 1.6 : .15, d0 = d + tc;
+        if (j === ti) { const c = d0 + (y ? B.s : T.len - B.s) / vel(T); if (c < bs) { bs = c; bk_ = k; P.t = y; } } const nd = d0 + u.len / vel(u), m = j * 2 + y; if (nd < G[m]) { G[m] = nd; P[m] = k; push(m, nd); } } } }
+    if (bs === Infinity) return null; path = []; if (bk_ >= 0) { let k = bk_, g = 0; while (k >= 0 && g++ < 9000) { path.push([Z.edges[k >> 1], !!(k & 1)]); k = P[k]; } path.reverse(); path[0][2] = A.s; path.push([T, !!P.t, null]); }
+    heap.length = 0;
+  }
+  let best = path ? 0 : same ? Math.abs(A.s - B.s) / vel(E) + ((B.s - A.s) * f < 0 ? 4 : 0) : Infinity, bn = -1;
   while (heap.length) { const [d, n] = pop(); if (d > D[n]) continue; if (d >= best) break; const q = d + end(n); if (q < best) { best = q; bn = n; }
     for (const i of Z.nodes[n].e) { const e = Z.edges[i]; if (!e.ok || e.c > 7) continue; let m; if (e.a === n) m = e.b; else if (!e.ow) m = e.a; else continue; const nd = d + e.len / vel(e) + .15; if (nd < D[m]) { D[m] = nd; from[m] = i; push(m, nd); } } }
   if (best === Infinity) return null;
   const R = { x: [], z: [], s: [], w: [], turns: [], len: 0, dest: [B.x, B.z] };
   const add = (x, z, w) => { const n = R.x.length; if (n) { const d = Math.hypot(x - R.x[n - 1], z - R.z[n - 1]); if (d < .3) return; R.len += d; } R.x.push(x); R.z.push(z); R.s.push(R.len); R.w.push(w); };
   const run = (e, s0, s1) => { const p = {}; Z.at(e, s0, p); add(p.x, p.z, e.ow ? 0 : e.w / 4); if (s1 > s0) { for (let i = 0; i < e.n; i++) if (e.s[i] > s0 && e.s[i] < s1) add(e.x[i], e.z[i], e.ow ? 0 : e.w / 4); } else for (let i = e.n - 1; i >= 0; i--) if (e.s[i] < s0 && e.s[i] > s1) add(e.x[i], e.z[i], e.ow ? 0 : e.w / 4); Z.at(e, s1, p); add(p.x, p.z, e.ow ? 0 : e.w / 4); };
-  if (bn < 0) { run(E, A.s, B.s); return R; }
-  const path = []; let n = bn, g = 0; while (from[n] >= 0 && g++ < 9000) { const e = Z.edges[from[n]]; const fwd = e.b === n; path.push([e, fwd]); n = fwd ? e.a : e.b; }
-  path.reverse(); path.unshift([E, n === E.b, A.s]); path.push([T, bn === T.a, null]);
+  if (path ? !path.length : bn < 0) { run(E, A.s, B.s); return R; }
+  if (!path) { path = []; let n = bn, g = 0; while (from[n] >= 0 && g++ < 9000) { const e = Z.edges[from[n]]; const fwd = e.b === n; path.push([e, fwd]); n = fwd ? e.a : e.b; }
+  path.reverse(); path.unshift([E, n === E.b, A.s]); path.push([T, bn === T.a, null]); }
   path.forEach(([e, fwd, s0], i) => {
     const last = i === path.length - 1, a = i === 0 ? s0 : fwd ? 0 : e.len, b = last ? B.s : fwd ? e.len : 0;
     if (i) { const [pe, pf] = path[i - 1], p = {}, q = {}; Z.at(pe, pf ? pe.len - 4 : 4, p); Z.at(e, fwd ? 4 : e.len - 4, q); const m = pf ? 1 : -1, k = fwd ? 1 : -1;

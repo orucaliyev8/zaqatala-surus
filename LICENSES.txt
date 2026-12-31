@@ -119,6 +119,9 @@ background noise reduced, equalised and made into seamless loops. No endorsement
     Museum of Municipal Engineering, Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/,
     https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg. Changes: single combustion pulses cut out and set to the
     firing order and speeds of a four-cylinder engine, background noise reduced, equalised and made into seamless loops
+  snd/tir.mp3 (Mercedes-Benz Actros L): made from the same "WWS TractorUrsusC342engine.ogg" recording (Work With Sounds / Museum of
+    Municipal Engineering, CC BY 4.0). Changes: single combustion pulses cut out, lowered in pitch and set to the firing order spacing
+    of a six-cylinder engine at five engine speeds.
 All other sounds (tyres, wind, rain, horns, sirens) are synthesised in js/audio.js.
 
 ----------------------------------------------------------------------

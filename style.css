@@ -21,7 +21,7 @@ h1,h2,p{margin:0}svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linec
 #menu h1{font-size:clamp(44px,5.4vw,66px);font-weight:900;line-height:.95}
 .sub{font-size:17px;margin-top:-6px}
 .car{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;gap:8px;background:var(--deep);border-radius:12px;padding:8px}
-.car h2{font-size:23px;font-weight:800;line-height:1.15}.car p{font-size:14px}.car button{font-size:30px;line-height:.8;background:#ffffff1f;padding:4px}
+.car h2{font-size:23px;font-weight:800;line-height:1.15;text-wrap:balance}.car p{font-size:14px}.car button{font-size:30px;line-height:.8;background:#ffffff1f;padding:4px}
 #bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 12px;align-items:center;font-size:14px}
 #bars i{height:7px;border-radius:4px;background:linear-gradient(#fff,#fff) 0/var(--v) 100% no-repeat #ffffff30}
 #cols{display:flex;gap:10px}#cols button{flex:0 1 44px;height:44px;padding:0;border-radius:50%;border:3px solid #ffffff55}#cols [aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--blue),0 0 0 6px #fff}
@@ -88,7 +88,7 @@ h1,h2,p{margin:0}svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linec
 #bstp{grid-row:1/3;grid-column:2;font-size:14px}#bstp svg{width:36px;height:36px}#bstp[aria-pressed=true]{background:var(--red);box-shadow:inset 0 0 0 2px #fff;animation:stp 1s infinite alternate ease-in-out}@keyframes stp{to{background:#ff6a5c}}#bmig[aria-pressed=true],#bsir[aria-pressed=true]{background:#1034f0;box-shadow:inset 0 0 0 2px #ff5a52}
 #trg{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;z-index:1}#trg[hidden]{display:none}#trg b{display:block;background:#d3221cee;color:#fff;font:800 14px/1 var(--f);padding:6px 9px 5px;border-radius:7px;white-space:nowrap}#trg::after{content:"";display:block;width:0;height:0;margin:-1px auto 0;border:7px solid #0000;border-top-color:#d3221cee;border-bottom:0}#trg.dn{display:flex;flex-direction:column-reverse}#trg.dn[hidden]{display:none}#trg.dn::after{margin:0 auto -1px;border:7px solid #0000;border-bottom-color:#d3221cee;border-top:0}
 /* traktor: kotanı endirib-qaldıran düymə */
-#ralt,#bplow{display:none}.trk #ralt{display:grid}.kot .duty{display:grid}.kot.kot.kot .duty{grid-template:58px/64px}.kot .duty button{display:none}.kot .duty #bplow{display:grid}#bplow svg{width:34px;height:30px}#bplow[aria-pressed=true]{background:#7a4a24;box-shadow:inset 0 0 0 2px #fff}
+#ralt,#bplow,#rked,#bkuz{display:none}.tir #rked{display:grid}.tir .duty.duty #bplow{display:none}.tir .duty.duty #bkuz{display:grid}#bkuz svg{width:36px;height:28px}#bkuz span{white-space:nowrap;font-size:10.5px}#bkuz.go{background:#12813f;box-shadow:inset 0 0 0 2px #fff}#bkuz[aria-pressed=true]{background:#fff;color:#0c1015}.trk #ralt{display:grid}.kot .duty{display:grid}.kot.kot.kot .duty{grid-template:58px/64px}.kot .duty button{display:none}.kot .duty #bplow{display:grid}#bplow svg{width:34px;height:30px}#bplow[aria-pressed=true]{background:#7a4a24;box-shadow:inset 0 0 0 2px #fff}
 .touch .duty{left:calc(max(18px,env(safe-area-inset-left)) + 206px);bottom:max(16px,env(safe-area-inset-bottom))}.touch.arrows .duty{left:calc(max(16px,env(safe-area-inset-left)) + 232px)}
 .touch .tools{right:max(18px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 170px)}
 .pedal,.turn,.shift,.tilts,#bzero{display:none}.touch .tilts{display:grid}.touch.tilt #bzero{display:block}

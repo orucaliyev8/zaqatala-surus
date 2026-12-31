@@ -25,7 +25,7 @@ const Yixil = { list: [] };
   };
 
   // maşının yan görünüşü: qabaqdan f metr geridə üstünün hündürlüyü (kapot, şüşə, dam, baqaj)
-  const top = (s, f) => { const h = s.H, L = s.L, van = s.H / s.L > .39 && !s.trk; if (s.trk) return f < 1.7 ? 1.25 : f < 2.6 ? h : 1.2; const b = L * (van ? .20 : .27), w = L * (van ? .32 : .44); if (f < .12) return .74 + f; if (f < b) return lerp(.84, .98, f / b) * (van ? 1.08 : 1); if (f < w) return lerp(.98, h, (f - b) / (w - b)); const e = L - f, k = van ? .25 : L * .22; return e < k ? lerp(van ? 1.0 : .98, h, clamp(e / k, 0, 1)) : h; };
+  const top = (s, f) => { const h = s.H, L = s.L, van = s.H / s.L > .39 && !s.trk && !s.tir; if (s.trk) return f < 1.7 ? 1.25 : f < 2.6 ? h : 1.2; if (s.tir) return f < 2.45 ? h : 1.05; const b = L * (van ? .20 : .27), w = L * (van ? .32 : .44); if (f < .12) return .74 + f; if (f < b) return lerp(.84, .98, f / b) * (van ? 1.08 : 1); if (f < w) return lerp(.98, h, (f - b) / (w - b)); const e = L - f, k = van ? .25 : L * .22; return e < k ? lerp(van ? 1.0 : .98, h, clamp(e / k, 0, 1)) : h; };
   const pushCar = (r, C, dt) => { // C: {x,z,yaw,s,vx,vz,r,y}
     const s = C.s, sy = Math.sin(C.yaw), cy = Math.cos(C.yaw), W2 = s.W / 2, L2 = s.L / 2, dx0 = r.o.x - C.x, dz0 = r.o.z - C.z, gy = C.y - r.o.y; let hit = 0, tc = 0;
     for (let i = 0; i < NP; i++) { const k = i * 3, wx = r.p[k] + dx0, wz = r.p[k + 2] + dz0, R = RD[i], x = wx * cy - wz * sy, f = -(wx * sy + wz * cy) - (s.cz || 0); if (Math.abs(x) > W2 + R || Math.abs(f) > L2 + R) continue; const u = clamp(L2 - f, 0, s.L), H1 = top(s, u) + gy, py = r.p[k + 1]; if (py - R > H1) continue;

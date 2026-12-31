@@ -9,7 +9,7 @@ const Drv = { hear: false, horn: 0, lit: 0, say: null };
   const putJ = (B, j, x, z, hx, hz) => { B.x[j] = x; B.z[j] = z; B.hx[j] = hx; B.hz[j] = hz; const c = me.cz, h = me.h; B.fx[j] = x + hx * (h - c); B.fz[j] = z + hz * (h - c); B.bx[j] = x - hx * (h + c); B.bz[j] = z - hz * (h + c); };
   // oyunçunun yaxın 3,5 saniyəsi: yolla düz gedirsə yol boyu, dönürsə sükana görə
   D.look = function (P, dt) {
-    const s = P.s, hx = -Math.sin(P.yaw), hz = -Math.cos(P.yaw), v = P.vx * hx + P.vz * hz, far = Math.hypot(P.x - me.x, P.z - me.z) > 12; const kt = P.plow ? Kotan.tail - .2 : 0; me.r = s.W / 2; me.L = s.L + kt; me.h = me.L / 2 - me.r; me.cz = (s.cz || 0) - kt / 2; me.hx = hx; me.hz = hz; me.x = P.x; me.z = P.z;
+    const s = P.s, hx = -Math.sin(P.yaw), hz = -Math.cos(P.yaw), v = P.vx * hx + P.vz * hz, far = Math.hypot(P.x - me.x, P.z - me.z) > 12; const kt = P.plow ? Kotan.tail - .2 : P.tow ? Tir.tail(P) : 0; me.r = s.W / 2; me.L = s.L + kt; me.h = me.L / 2 - me.r; me.cz = (s.cz || 0) - kt / 2; me.hx = hx; me.hz = hz; me.x = P.x; me.z = P.z;
     if (!me.ok || far) { me.a = 0; me.ok = 1; } else if (dt > 0) me.a += (clamp((v - me.pv) / dt, -9, 3.5) - me.a) * Math.min(1, dt * 7); me.pv = me.v = v;
     let E = null, d = 1, s0 = 0, l0 = 0, lv = 0; if (v > 1.5) { Z.road(P.x, P.z, rd, true); const e = rd.e; if (e && rd.d < e.w / 2 + .8) { s0 = e.s[rd.k] + rd.t * (e.s[rd.k + 1] - e.s[rd.k]); Z.at(e, s0, o1); const q = o1.dx * hx + o1.dz * hz; d = q < 0 ? -1 : 1; Z.at(e, s0 + d * 7, o2); const cu = (o1.dz * o2.dx - o1.dx * o2.dz) * v / 7; // yolun öz döngəsi
       if (Math.abs(q) > .93 && Math.abs(P.r - cu) < .22) { E = e; l0 = ((P.x - o1.x) * -o1.dz + (P.z - o1.z) * o1.dx) * d; lv = (hx * -o1.dz + hz * o1.dx) * d * v; } } }
@@ -37,9 +37,12 @@ const Drv = { hear: false, horn: 0, lit: 0, say: null };
   const clear = (c, t, w) => { if (c.e.ow || t - w > -.25) return true; for (const o of Traffic.cars) if (o !== c && o.mode === 'drive' && o.e === c.e && o.d !== c.d && (o.s - c.s) * c.d > -6 && (o.s - c.s) * c.d < 55) return false; return true; };
 
   D.clear = clear;
+  // yol kənarında qoyulmuş kuzanın yanından keçmək üçün lazım olan yerdəyişmə
+  const kzOff = (c, o, E, w) => { if (E.ow) return null; let m = 9; const s = Math.sin(o.yaw), k = Math.cos(o.yaw), dx = o.x - c.x, dz = o.z - c.z; if (Math.hypot(dx, dz) > 34 + c.v) return null; Z.at(E, c.s, o1); const ax = o1.dx * c.d, az = o1.dz * c.d; for (const f of [-5.5, 0, 5.5]) { const x = o.x + s * f - o1.x, z = o.z + k * f - o1.z; m = Math.min(m, x * -az + z * ax); } const t = m - o.sp.W / 2 - w - .35; return t < E.w / 4 && t > -D.lim(E, w) - .4 && clear(c, t, w) ? t : null; };
   // digər maşınlar
   D.others = function (c, R, w, h, Lp, fx, fz, rx, rz) {
-    const E = c.e; for (const o of Traffic.cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > Lp + 6 || Math.abs(dz) > Lp + 6) continue; const f = dx * fx + dz * fz; if (f < .5) continue; const q = CARS[o.type], wo = q.W / 2, ho = q.L / 2 - wo, l = dx * rx + dz * rz, mv = o.mode === 'drive' && o.po?.k !== 'stop' || o.mode === 'cop', ox = -Math.sin(o.yaw), oz = -Math.cos(o.yaw);
+    const E = c.e; for (const o of Tir.list.length ? Traffic.cars.concat(Tir.obs()) : Traffic.cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z; const kz = o.kz ? 6 : 0; if (Math.abs(dx) > Lp + 6 + kz || Math.abs(dz) > Lp + 6 + kz) continue; const f = dx * fx + dz * fz; if (f < .5 - kz) continue; const q = o.sp || CARS[o.type], wo = q.W / 2, ho = q.L / 2 - wo, l = dx * rx + dz * rz, mv = o.mode === 'drive' && o.po?.k !== 'stop' || o.mode === 'cop', ox = -Math.sin(o.yaw), oz = -Math.cos(o.yaw);
+      if (kz && !mv) { const h = kzOff(c, o, E, w); if (h !== null) R.off = Math.min(R.off, h); }
       if (!mv && f < 15 + c.v * 1.7 && l > -.6 && l < 3) R.off = Math.min(R.off, E.ow ? -1.1 : .1);
       if (mv && E.w < 5.8 && f < 42 && Math.abs(l) < 3.2 && ox * fx + oz * fz < -.5) R.off = Math.max(R.off, Math.min(D.lim(E, w), E.w / 4 + .4)); // dar yolda qarşılaşanda hərə öz sağına sıxılır
       const jam = mv && (c.st > 4 && o.st > 3 && c.id > o.id || c.st > 9 && Math.abs(o.v) < .6 && !(o.st > 3)), a = touch(o.x + ox * ho, o.z + oz * ho, o.x - ox * ho, o.z - oz * ho, w + wo + (jam ? c.st > 9 ? -1.5 : -.6 : .1)); if (a < 0) continue; const u = mv ? (ox * HX[tk] + oz * HZ[tk]) * o.v : 0; R.vt = Math.min(R.vt, u < -.5 ? follow((a - h) * .5, 0, 1.6) : follow(a - h, Math.max(0, u), 1.7)); }
@@ -68,7 +71,7 @@ const Drv = { hear: false, horn: 0, lit: 0, say: null };
     if (c.v < 1 && dist < 10 && !still && D.gap(c.x, c.z, c.yaw, w, h, 3) < .12 && D.gap(c.x, c.z, c.yaw, w, h) > .1) D.toot(c, .6, hd < .5); // üstünə gələndə xəbərdar edir
   };
   // son sipər: maşın öz hərəkəti ilə oyunçuya toxunmur
-  D.gap = function (x, z, yaw, w, h, j = 0) { const a = J.fx[j], b = J.fz[j], c = J.bx[j], d = J.bz[j], s = Math.sin(yaw), k = Math.cos(yaw); let m = 1e9; for (const f of [h, h * .33, -h * .33, -h]) m = Math.min(m, segDist(x - s * f, z - k * f, a, b, c, d)); return m - w - me.r; };
+  D.gap = function (x, z, yaw, w, h, j = 0) { const a = J.fx[j], b = J.fz[j], c = J.bx[j], d = J.bz[j], s = Math.sin(yaw), k = Math.cos(yaw); let m = 1e9; for (const f of [h, h * .33, -h * .33, -h]) m = Math.min(m, segDist(x - s * f, z - k * f, a, b, c, d)); m -= w + me.r; if (Tir.list.length) for (const f of [h, 0, -h]) m = Math.min(m, Tir.gap(x - s * f, z - k * f) - w); return m; };
 
   // marqat: qabaqdakı maşınlar gördükdən 0,4–0,9 s sonra yol verir
   D.flash = function (now, range = 75, siren) {

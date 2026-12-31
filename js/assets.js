@@ -9,7 +9,7 @@ const Res = { img: {}, bin: {}, info: {} };
   const again = Res.again = async (f, n = 4) => { for (let k = 0; ; k++) try { return await lim(f()); } catch (e) { if (k >= n - 1) throw e; await new Promise(r => setTimeout(r, 600 << k)); } };
   const im = u => again(() => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i); i.onerror = () => no(new Error('şəkil: ' + u)); i.src = u; }));
   const buf = u => again(async () => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); const s = atob((await r.json()).b), n = s.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i); return a.buffer; });
-  const LITE = new Set(['klassik', 'dagci', 'sport', 'byd', 'uniz', 'vaz07', 'w210', 'elantra', 'prius', 'cerato', 'c30', 'bmw', 'doblo', 'traktor']); Res.lite = true; // yüngül variant: üçbucaq 3 dəfə az, sapma ≤ 1,5 mm
+  const LITE = new Set(['klassik', 'dagci', 'sport', 'byd', 'uniz', 'vaz07', 'w210', 'elantra', 'prius', 'cerato', 'c30', 'bmw', 'doblo', 'traktor', 'tir']); Res.lite = true; // yüngül variant: üçbucaq 3 dəfə az, sapma ≤ 1,5 mm
   // maşın faylında "i" bölməsi də ola bilər: ekranların yeri, yazılar, sükan (bax: model.js)
   const mesh = k => again(async () => { const u = `mesh/${k}${Res.lite && LITE.has(k) ? '_l' : ''}.json`, r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); const j = await r.json(), s = atob(j.b), n = s.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i); if (j.i) Res.info[k] = j.i; return Res.unpack(a.buffer); });
   Res.im = im; Res.buf = buf;
