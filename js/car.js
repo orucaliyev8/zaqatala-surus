@@ -17,6 +17,8 @@ CARS.vaz07 = { n: 'LADA 2107', d: '2010 (VAZ-21074), 1.6 l, 5 pilləli mexanika,
 CARS.prius = { n: 'Toyota Prius', d: '2012 (XW30), 1.8 hibrid, e-CVT, ön ötürücü', hp: 136, m: 1410, drive: 'fwd', L: 4.48, W: 1.745, H: 1.49, wb: 2.70, fa: 1.23, cz: .025, tr: 1.52, R: .3125, hcg: .55, tq: [[-1, 207], [3000, 207], [4000, 188], [5000, 164], [7000, 126], [9000, 101], [11000, 84], [13500, 69]], red: 13200, gears: [1], rev: .8, fin: 8.61, cd: .46, mu: .88, k: 26000, c: 2500, brk: 3900, lock: 38, top: 180, abs: 1, tank: 45, use: 3.9, wIn: 1.4, ev: 1, bat: 1.3, regen: 27, plate: '99-PR-208', cols: ['#e8e9ea', '#a50f1a', '#a9aeb1', '#2b2e31', '#27508a', '#8e9b94'] };
 CARS.elantra = { n: 'Hyundai Elantra', d: '2017 (AD), 1.6 MPI, 6 pilləli avtomat, ön ötürücü', hp: 128, m: 1260, drive: 'fwd', L: 4.57, W: 1.80, H: 1.44, wb: 2.70, fa: 1.23, cz: -.055, tr: 1.556, R: .3175, hcg: .54, tq: [[900, 105], [1500, 126], [2500, 142], [3500, 151], [4850, 155], [5600, 149], [6300, 142], [6700, 125]], red: 6600, gears: [4.40, 2.726, 1.834, 1.392, 1.0, .774], rev: 3.44, fin: 3.383, cd: .58, mu: .90, k: 26000, c: 2450, brk: 4000, lock: 38, top: 195, abs: 1, tank: 50, use: 6.7, wIn: 1.2, auto: 1, plate: '77-EL-417', cols: ['#e6e8e9', '#1f4f9c', '#8d9296', '#15171a', '#7a1a1c', '#5b5148'] };
 CARS.uniz = { n: 'Changan UNI-Z', d: '2025, hibrid krossover iDD, 1.5 l + elektrik, ön ötürücü', hp: 215, m: 1710, drive: 'fwd', L: 4.73, W: 1.89, H: 1.68, wb: 2.795, fa: 1.2775, cz: -.12, tr: 1.61, R: .36, hcg: .60, tq: [[-1, 330], [4200, 330], [4800, 306], [6000, 248], [8000, 188], [11000, 138], [14000, 108], [15800, 88]], red: 15400, gears: [1], rev: .8, fin: 10.6, cd: .74, mu: .92, k: 31000, c: 3050, brk: 4400, lock: 37, top: 180, abs: 1, tank: 51, use: 4.4, wIn: 1.6, ev: 1, bat: 18.4, regen: 36, plate: '99-UZ-026', cols: ['#b9b8b2', '#4b5052', '#eceeef', '#0f1113', '#2d4a66', '#6d7f74'] };
+// Zoomlion RK704: ön təkər R, arxa təkər R2 (fizikada fırlanma ön təkərə gətirilir). g0: yoldakı başlanğıc pilləsi
+CARS.traktor = { n: 'Zoomlion RK704', d: '2025, təkərli traktor, 70 a.g. dizel, 4×4, 12+12 pilləli mexanika', hp: 70, m: 3290, drive: 'awd', L: 4.30, W: 1.82, H: 2.74, wb: 2.24, fa: 1.30, cz: .44, tr: 1.464, R: .507, R2: .690, hcg: .86, tq: [[700, 190], [1000, 232], [1500, 258], [1800, 252], [2300, 214], [2500, 120]], red: 2480, idle: 780, gears: [17.68, 13.6, 10.49, 8.07, 6.24, 4.76, 3.69, 2.84, 2.18, 1.68, 1.30, 1], g0: 8, rev: 3.2, fin: 12.8, cd: 2.9, mu: .80, k: 150000, c: 9000, brk: 5200, lock: 42, top: 34.3, abs: 0, tank: 70, use: 14, wIn: 14, off: 1, trk: 1, ds: 1, plate: '62-AB-201', cols: ['#86cc06'] };
 CARS.van = { n: 'Mikroavtobus', L: 5, W: 1.9, H: 2.2, wb: 3, fa: 1.75, tr: 1.6, R: .33, cols: ['#eceeee', '#e8e4d8', '#c9ced2', '#3d5a78', '#f0f0ee'] };
 const SURF = [ // [tutma, sürüşmə bucağı əmsalı, müqavimət, kələ-kötürlük m, ad]
   { mu: 1, sl: 1, rr: .013, b: .0025, n: 'Asfalt' }, { mu: .66, sl: 1.9, rr: .024, b: .014, n: 'Çınqıl' }, { mu: .6, sl: 2, rr: .035, b: .022, n: 'Torpaq yol' },
@@ -32,7 +34,7 @@ class CarPhys {
   }
   reset(x, z, yaw) {
     this.x = x; this.z = z; this.yaw = yaw; this.y = Z.ground(x, z, {}).h + this.s.hcg; this.vx = this.vy = this.vz = this.r = 0; this.pitch = Math.atan(-(G.dx * Math.sin(yaw) + G.dz * Math.cos(yaw))); this.roll = 0; this.pr = this.rr = 0;
-    this.w = [0, 0, 0, 0]; this.rot = [0, 0, 0, 0]; this.N = this.N0.slice(); this.cp = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.gear = 1; this.rpm = 850; this.steer = 0; this.shiftT = 0; this.lastShift = 0; this.f = 0; this.lat = 0; this.ax = this.ay = 0; this.thr = 0; this.hit = 0; this.load = 0; this.limT = 0; this.t = 0;
+    this.w = [0, 0, 0, 0]; this.rot = [0, 0, 0, 0]; this.N = this.N0.slice(); this.cp = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.gear = this.s.g0 || 1; this.rpm = this.s.idle || 850; this.steer = 0; this.shiftT = 0; this.lastShift = 0; this.f = 0; this.lat = 0; this.ax = this.ay = 0; this.thr = 0; this.hit = 0; this.load = 0; this.limT = 0; this.t = 0;
   }
   torque(rpm) { const t = this.s.tq; if (rpm <= t[0][0]) return t[0][1] * clamp(rpm / t[0][0], 0, 1); for (let i = 1; i < t.length; i++) if (rpm < t[i][0]) return lerp(t[i - 1][1], t[i][1], (rpm - t[i - 1][0]) / (t[i][0] - t[i - 1][0])); return 0; }
   // hibrid: motorun dövrü təkərə bağlıdır; benzin mühərriki güclü qazda, yüksək sürətdə və ya batareya boşalanda işə düşür
@@ -40,7 +42,7 @@ class CarPhys {
     const s = this.s; this.rpm += (Math.abs(wr) - this.rpm) * Math.min(1, dt * 30); const kw = on ? this.torque(this.rpm) * thr * this.rpm / 9549 : 0, v = Math.abs(this.f); this.iceT -= dt; const want = fuel !== 0 && (this.soc < .22 || kw > 72 || v > 21); if (want) this.iceT = 4;
     const run = fuel !== 0 && this.iceT > 0, pi = run ? clamp(kw * .75 + (this.soc < .45 ? 14 : 4), 8, 81) : 0; this.ice += ((run ? 1250 + pi * 44 : 0) - this.ice) * Math.min(1, dt * 2.6); this.kw = kw; this.lh = run ? pi * .27 : 0; const rg = on && thr < .05 ? s.regen * clamp(this.rpm / 1200, 0, 1) * this.rpm / 9549 * .8 : 0; this.rg = rg; this.soc = clamp(this.soc + (pi * .93 + rg - kw / .92 - .35) * dt / 3600 / s.bat, .08, 1);
   }
-  shift(d) { const g = clamp(this.gear + d, -1, this.s.gears.length); if (g !== this.gear) { this.gear = g; this.shiftT = .22; this.lastShift = this.t; this.shifted = true; } }
+  shift(d) { const g = clamp(this.gear + d, -1, this.s.gears.length); if (g !== this.gear) { this.gear = g; this.shiftT = this.s.trk ? .45 : .22; this.lastShift = this.t; this.shifted = true; } }
   // inp: thr brk hb steer(-1 sağ..1 sol) manual assist
   step(dt, inp) {
     const s = this.s, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), Fx = -sy, Fz = -cy, Rx = cy, Rz = -sy; this.t += dt;
@@ -52,19 +54,19 @@ class CarPhys {
     // ötürmə
     const G_ = this.gear > 0 ? s.gears[this.gear - 1] * s.fin : this.gear < 0 ? -s.rev * s.fin : 0; let ww = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) ww += this.w[i] / this.nd; if (this.shiftT > 0) this.shiftT -= dt;
     let thr = inp.thr; if (vf * 3.6 > s.top) thr = 0; const inGear = G_ && this.shiftT <= 0, wr = ww * G_ * 9.5493, dam = 1 - .45 * clamp((this.damage || 0) / 100, 0, 1); let Td = 0; if (inp.tc && vf > 0) { let k = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) k = Math.max(k, this.kap?.[i] || 0); if (k > .14) thr *= clamp(1 - (k - .14) * 7, .12, 1); }
-    if (inp.fuel === 0) thr = 0; const idle = 820, off = inp.fuel === 0 && av < 1 && !s.ev ? this.rpm * (1 - Math.min(1, dt * 3)) : -1; // yanacaqsız dayanan mühərrik sönür
+    if (inp.fuel === 0) thr = 0; const idle = s.idle || 820, off = inp.fuel === 0 && av < 1 && !s.ev ? this.rpm * (1 - Math.min(1, dt * 3)) : -1; // yanacaqsız dayanan mühərrik sönür
     if (s.ev) this.hybrid(dt, inGear, thr, G_ ? wr : ww * s.fin * 9.5493, inp.fuel);
     if (inGear && s.ev) { if (wr > s.red) thr = 0; Td = this.torque(Math.abs(wr)) * thr * dam * G_; if (thr < .05) Td -= s.regen * clamp(wr / 1200, -1, 1) * G_; }
     else if (s.ev) Td = 0;
     else if (inGear) {
-      const launch = Math.max(idle, thr > .05 ? 1150 + 1500 * thr : idle);
+      const launch = Math.max(idle, thr > .05 ? s.trk ? 1050 + 850 * thr : 1150 + 1500 * thr : idle);
       if (wr < launch) { this.rpm += (Math.max(launch, wr) - this.rpm) * Math.min(1, dt * 9); Td = this.torque(this.rpm) * thr * dam * G_; if (wr > idle && thr < .05) Td = -10 * G_ * .5; else if (thr < .05 && !inp.brk && !inp.hb && inp.auto && av < 1.6) Td = 0; }
       else { this.rpm += (wr - this.rpm) * Math.min(1, dt * 30); if (this.rpm > s.red) this.limT = .05; if (this.limT > 0) { this.limT -= dt; thr = 0; } const fr = 7 + s.tq[3][1] * .17 * (this.rpm / s.red); Td = ((this.torque(this.rpm) + fr) * thr * dam - fr) * G_; }
     } else { const t = this.shiftT > 0 ? wr : idle + thr * (s.red - idle); this.rpm += ((G_ ? Math.max(idle, wr) : Math.max(idle, t)) - this.rpm) * Math.min(1, dt * (G_ ? 14 : 5)); }
     if (off >= 0) this.rpm = off; this.rpm = clamp(this.rpm, s.ev || inp.fuel === 0 && av < 1 ? 0 : 600, s.red + 150); this.thr = thr; this.load = inGear ? thr : thr * .3;
     // qutu
     if (inp.auto && this.shiftT <= 0 && this.t - this.lastShift > .45) {
-      if (this.gear > 0) { const up = lerp(2500, s.red * .955, clamp(thr * 1.1, 0, 1)), dn = lerp(1250, s.red * .44, thr * thr); if (wr > up && this.gear < s.gears.length && !(this.kap && Math.max(...this.kap) > .35 && vf < 9)) this.shift(1); else if (wr < dn && this.gear > 1) { const nr = wr * s.gears[this.gear - 2] / s.gears[this.gear - 1]; if (nr < up * .92) this.shift(-1); } }
+      if (this.gear > 0) { const up = lerp(s.trk ? 1650 : 2500, s.red * (s.trk ? .90 : .955), clamp(thr * 1.1, 0, 1)), dn = lerp(s.trk ? 1000 : 1250, s.red * (s.trk ? .56 : .44), thr * thr); if (wr > up && this.gear < s.gears.length && !(this.kap && Math.max(...this.kap) > .35 && vf < 9)) this.shift(1); else if (wr < dn && this.gear > (s.g0 || 1)) { const nr = wr * s.gears[this.gear - 2] / s.gears[this.gear - 1]; if (nr < up * .92) this.shift(-1); } }
     }
     // asqı
     const hub = this.y; let SFy = 0, Mp = 0, Mr = 0, Fwx = 0, Fwz = 0, Mz = 0; const comp = this.cp, X = [];
@@ -72,6 +74,7 @@ class CarPhys {
       const lx = this.wx[i], lf = this.wf[i], px = this.x + Rx * lx + Fx * lf, pz = this.z + Rz * lx + Fz * lf, g = Z.ground(px, pz, this.gnd[i]), sf = SURF[g.surf];
       const rough = sf.b * (Math.sin(px * 3.1 + pz * 1.7) + Math.sin(px * 1.3 - pz * 4.3) * .8 + Math.sin(px * 7.3 + pz * 6.1) * .4), ya = hub + this.pitch * lf + this.roll * lx, c = clamp(s.hcg - (ya - g.h - rough) - (this.flat[i] ? Teker.drop(this.flat[i], s.R) - (av > 1 ? .004 * this.flat[i] * Math.sin(this.rot[i] * 2) : 0) : 0), -.13, .2), cd = clamp((c - comp[i]) / dt, -3.5, 3.5); if (g.wr && Math.abs(cd) > .55 && av > 2) this.thud = Math.max(this.thud || 0, Math.abs(cd) * Math.min(1, av / 9)); X.push([c, cd]); comp[i] = c;
     }
+    if (s.trk) for (const j of [0, 1]) { const m = (X[0][j] + X[1][j]) / 2; X[0][j] = m + (X[0][j] - m) * .2; X[1][j] = m + (X[1][j] - m) * .2; } // traktorun ön körpüsü oxda yellənir: bütün təkərlər yerə basır
     const kr = s.k * .55; for (let i = 0; i < 4; i++) { const [c, cd] = X[i], o = X[i ^ 1][0]; let N = this.N0[i] + s.k * c + s.c * cd + kr * (c - o); if (c > .1) N += (c - .1) * s.k * 7; if (c <= -.129) N = 0; this.N[i] = clamp(N, 0, this.N0[i] * 6); SFy += this.N[i]; Mp += this.N[i] * this.wf[i]; Mr += this.N[i] * this.wx[i]; }
     // təkərlər
     const kap = this.kap || (this.kap = [0, 0, 0, 0]); let rrSum = 0;

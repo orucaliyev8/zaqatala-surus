@@ -131,14 +131,16 @@
 
   W.vk = { P, wq, hq, post, vroof, seat, wood }; // restoran da bunlardan istifadə edir
 
+  // hasarın yanacaqdoldurma meydançasına düşən hissəsi kəsilir; qalan parçalar qaytarılır
+  const runs = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(l / .8)), P = t => [lerp(x0, x1, t), lerp(z0, z1, t)]; let cut = false; const ok = []; for (let i = 0; i <= n; i++) { const p = P(i / n), c = Z.fcut(p[0], p[1]); ok.push(!c); cut = cut || c; } if (!cut) return [[x0, z0, x1, z1]]; const R = []; for (let i = 0; i <= n;) { if (!ok[i]) { i++; continue; } let j = i; while (j < n && ok[j + 1]) j++; if ((j - i) / n * l > 5) R.push([...P(i / n), ...P(j / n)]); i = j + 1; } return R; };
   // ---------- hissənin həyət işləri (data/s_yard.json)
   W.yards = function (C, key, g, base, road, wires, under, pool) {
     const D = Z.yard && Z.yard.c[key], [ix, iz] = key.split(',').map(Number), X = Z.X0 + ix * Z.CH, Zz = Z.Z0 + iz * Z.CH; if (D) {
       const f = D.f || [], G = D.g || [], B = D.b || [], V = D.v || []; let x, z;
-      for (let i = 0; i < f.length; i += 5) { const s = f[i], st = s & 7, x0 = X + f[i + 1] / 10, z0 = Zz + f[i + 2] / 10, x1 = x0 + f[i + 3] / 10, z1 = z0 + f[i + 4] / 10; fence(g, C, wires, st, s >> 4, x0, z0, x1, z1); if (s & 8) { pipe(g, x0, z0, x1, z1); C.pipes.push([x0, z0, x1, z1]); } }
-      for (let i = 0; i < G.length; i += 7) { x = X + G[i + 1] / 10; z = Zz + G[i + 2] / 10; if (!G[i + 5]) openGate(g, C, x, z, x + G[i + 3] / 10, z + G[i + 4] / 10, G[i]); else gate(g, road, C, x, z, x + G[i + 3] / 10, z + G[i + 4] / 10, G[i + 5] / 10, G[i], G[i + 6] / 10); }
-      for (let i = 0; i < B.length; i += 6) bed(g, base, X + B[i + 1] / 10, Zz + B[i + 2] / 10, B[i + 3] / 57.3, B[i + 4] / 10, B[i + 5] / 10, B[i]);
-      for (let i = 0; i < V.length; i += 4) { x = X + V[i + 1] / 10; z = Zz + V[i + 2] / 10; const a = V[i + 3] / 57.3; if (V[i]) wood(g, x, Z.terr(x, z), z, Math.cos(a), Math.sin(a), 1.5, 1.15, .45); else { vine(g, x, z, Math.cos(a), Math.sin(a), 2.2, 1.5); C.ex.push([x, Z.terr(x, z), z, .92, -a, hash(x | 0, z | 0), 9, 1]); } }
+      for (let i = 0; i < f.length; i += 5) { const s = f[i], st = s & 7, x0 = X + f[i + 1] / 10, z0 = Zz + f[i + 2] / 10, x1 = x0 + f[i + 3] / 10, z1 = z0 + f[i + 4] / 10; for (const r of runs(x0, z0, x1, z1)) { fence(g, C, wires, st, s >> 4, ...r); if (s & 8) { pipe(g, ...r); C.pipes.push(r); } } }
+      for (let i = 0; i < G.length; i += 7) { x = X + G[i + 1] / 10; z = Zz + G[i + 2] / 10; if (Z.fcut(x, z, .5) || Z.fcut(x + G[i + 3] / 10, z + G[i + 4] / 10, .5)) continue; if (!G[i + 5]) openGate(g, C, x, z, x + G[i + 3] / 10, z + G[i + 4] / 10, G[i]); else gate(g, road, C, x, z, x + G[i + 3] / 10, z + G[i + 4] / 10, G[i + 5] / 10, G[i], G[i + 6] / 10); }
+      for (let i = 0; i < B.length; i += 6) if (!Z.fcut(X + B[i + 1] / 10, Zz + B[i + 2] / 10, 3)) bed(g, base, X + B[i + 1] / 10, Zz + B[i + 2] / 10, B[i + 3] / 57.3, B[i + 4] / 10, B[i + 5] / 10, B[i]);
+      for (let i = 0; i < V.length; i += 4) { x = X + V[i + 1] / 10; z = Zz + V[i + 2] / 10; if (Z.fcut(x, z, 3)) continue; const a = V[i + 3] / 57.3; if (V[i]) wood(g, x, Z.terr(x, z), z, Math.cos(a), Math.sin(a), 1.5, 1.15, .45); else { vine(g, x, z, Math.cos(a), Math.sin(a), 2.2, 1.5); C.ex.push([x, Z.terr(x, z), z, .92, -a, hash(x | 0, z | 0), 9, 1]); } }
     }
     if (Z.yard) for (const s of Z.yard.i) { const [kd, bx, , p] = s; if (bx[0] > X + Z.CH || bx[2] < X || bx[1] > Zz + Z.CH || bx[3] < Zz) continue; if (s.T) W.sahe(C, s, g, base, under, pool, X, Zz); if (kd === 'q') graves(g, p, bx, X, Zz); else if (kd === 'p' || kd === 'S') pitch(g, base, s, X, Zz); else if (kd === 't') station(g, C, p, bx, X, Zz); }
   };

@@ -103,7 +103,7 @@ Town additions (data/t_yard.json): 367 more building outlines, parks, squares, s
   Sentinel-2 and canopy-height data named above. Fences, gates, vegetable beds, benches, lamps and monument shapes are generated
   for this game and are not surveyed.
 
-Engine sounds (snd/*.mp3): cut from real recordings, all under Creative Commons Attribution 3.0 Unported,
+Engine sounds (snd/*.mp3): cut from real recordings, under Creative Commons Attribution 3.0 Unported unless noted below,
 https://creativecommons.org/licenses/by/3.0/, taken from Wikimedia Commons. Changes: short parts brought to a constant engine speed,
 background noise reduced, equalised and made into seamless loops. No endorsement by the authors or the car makers is implied.
   snd/lada.mp3 (Klassik 07, LADA 2107): Lada 1500 Combi 1981, freesound.org sounds 255122 and 255126, author YleArkisto (Yle Archives)
@@ -115,6 +115,10 @@ background noise reduced, equalised and made into seamless loops. No endorsement
   snd/i30n.mp3 (Qafqaz GT): "Hyundai i30N // SOUND EXHAUST // 2.0 T-GDI 275HP", author DL Automotive Experience, YouTube;
     "Hyundai i30 III gen. FL 2.0 T-GDI version N DCT - exhaust sound", author MarcinGP, YouTube
   snd/m112.mp3 (Mercedes-Benz E 320): "MEC Design Mercedes R230 SL350 Exhaust", author MEC DESIGN, YouTube; idle from the BMW recording above
+  snd/traktor.mp3 (Zoomlion RK704 tractor): "WWS TractorUrsusC342engine.ogg" (idling Ursus C-342 tractor), author Work With Sounds /
+    Museum of Municipal Engineering, Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/,
+    https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg. Changes: single combustion pulses cut out and set to the
+    firing order and speeds of a four-cylinder engine, background noise reduced, equalised and made into seamless loops
 All other sounds (tyres, wind, rain, horns, sirens) are synthesised in js/audio.js.
 
 ----------------------------------------------------------------------

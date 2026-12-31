@@ -16,7 +16,7 @@ const Res = { img: {}, bin: {}, info: {} };
   Res.load = async function (car, prog) {
     const L = [], I = (k, u) => L.push(async () => { Res.img[k] = await im(u); }), B = k => L.push(async () => { Res.bin[k] = await mesh(k); });
     for (const k of Res.SURF) { I('s_' + k, `tex/${k}_c.webp`); I('n_' + k, `tex/${k}_n.webp`); } for (const k of ['facade_c', 'facade_n', 'facade_m', 'facade2_c', 'facade2_n', 'facade2_m', 'leaves', 'leaves_a', 'bark_c', 'bark_n', 'qoz', 'bag', 'water_n', 'road_x', 'sat', 'mid_c', 'mid_n', 'far_c', 'far_n']) I(k, `tex/${k}.webp`); for (const k of ['morning', 'noon', 'dusk', 'cloud', 'cloudlow', 'rain', 'night']) I('sky_' + k, `sky/${k}.webp`);
-    Res.TREES.forEach(B); B('heyvan'); ['klassik_t', 'dagci_t', 'sport_t', 'van_t', 'bmw_t', 'doblo_t', car].forEach(B); let n = 0; const run = async () => { while (L.length) { await L.shift()(); prog(++n / tot); } }, tot = L.length; await Promise.all(Array.from({ length: 8 }, run));
+    Res.TREES.forEach(B); B('heyvan'); ['klassik_t', 'dagci_t', 'sport_t', 'van_t', 'bmw_t', 'doblo_t', 'traktor_t', car].forEach(B); let n = 0; const run = async () => { while (L.length) { await L.shift()(); prog(++n / tot); } }, tot = L.length; await Promise.all(Array.from({ length: 8 }, run));
   };
   Res.unpack = function (ab) {
     const n = new Uint32Array(ab, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), o = {}, b0 = 4 + n;

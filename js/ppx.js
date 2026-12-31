@@ -58,9 +58,9 @@
     }
     g.traverse(m => { m.castShadow = m.receiveShadow = true; }); return g;
   };
-  // oyunçunun polis maşını: çubuq, siren düyməsi (0 sönük, 1 işıq, 2 işıq və siren)
-  S.own = 0; S.fit = function (o) { const b = S.BAR[o.id]; if (!b) return; const dm = S.domes(o.id), g = S.mkBar(o.id, dm), z = b.z + (o.q.D || 0); g.position.set(0, S.roof(Res.bin[o.id].paint, z), z); g.userData.dm = dm; o.ext.add(g); o.bar = g; };
-  S.beacon = () => { S.own = (S.own + 1) % 3; return S.own; };
+  // oyunçunun polis maşını: çubuq və gecə yerə düşən göy işıq
+  S.fit = function (o) { const b = S.BAR[o.id]; if (!b) return; const dm = S.domes(o.id), g = S.mkBar(o.id, dm), z = b.z + (o.q.D || 0); g.position.set(0, S.roof(Res.bin[o.id].paint, z), z); g.userData.dm = dm; o.ext.add(g); o.bar = g;
+    g.userData.gr = [0, 1].map(k => { const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshBasicMaterial({ map: Tex.glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); m.rotation.x = -Math.PI / 2; m.position.set(k ? 3 : -3, .05 - g.position.y, 0); m.renderOrder = 3; m.visible = false; m.castShadow = m.receiveShadow = false; g.add(m); return m; }); };
 
   // ---------- təqibə qoşulan post-patrul: çağırış, əmr, xəbərdarlıq atəşi, təkərə atəş
   S.ppx = function (H) {
