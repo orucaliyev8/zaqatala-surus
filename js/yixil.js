@@ -27,20 +27,22 @@ const Yixil = { list: [] };
   // maşının yan görünüşü: qabaqdan f metr geridə üstünün hündürlüyü (kapot, şüşə, dam, baqaj)
   const top = (s, f) => { const h = s.H, L = s.L, van = s.H / s.L > .39 && !s.trk; if (s.trk) return f < 1.7 ? 1.25 : f < 2.6 ? h : 1.2; const b = L * (van ? .20 : .27), w = L * (van ? .32 : .44); if (f < .12) return .74 + f; if (f < b) return lerp(.84, .98, f / b) * (van ? 1.08 : 1); if (f < w) return lerp(.98, h, (f - b) / (w - b)); const e = L - f, k = van ? .25 : L * .22; return e < k ? lerp(van ? 1.0 : .98, h, clamp(e / k, 0, 1)) : h; };
   const pushCar = (r, C, dt) => { // C: {x,z,yaw,s,vx,vz,r,y}
-    const s = C.s, sy = Math.sin(C.yaw), cy = Math.cos(C.yaw), W2 = s.W / 2, L2 = s.L / 2, dx0 = r.o.x - C.x, dz0 = r.o.z - C.z, gy = C.y - r.o.y; let hit = 0;
+    const s = C.s, sy = Math.sin(C.yaw), cy = Math.cos(C.yaw), W2 = s.W / 2, L2 = s.L / 2, dx0 = r.o.x - C.x, dz0 = r.o.z - C.z, gy = C.y - r.o.y; let hit = 0, tc = 0;
     for (let i = 0; i < NP; i++) { const k = i * 3, wx = r.p[k] + dx0, wz = r.p[k + 2] + dz0, R = RD[i], x = wx * cy - wz * sy, f = -(wx * sy + wz * cy) - (s.cz || 0); if (Math.abs(x) > W2 + R || Math.abs(f) > L2 + R) continue; const u = clamp(L2 - f, 0, s.L), H1 = top(s, u) + gy, py = r.p[k + 1]; if (py - R > H1) continue;
       const pf = L2 + R - f, pb = L2 + R + f, pl = W2 + R - Math.abs(x), pt = H1 + R - py; let nx = 0, ny = 0, nf = 0, d; if (pt < pf && pt < pb && pt < pl && py > .35) { d = pt; const g = (top(s, Math.min(u + .1, s.L)) - top(s, Math.max(u - .1, 0))) / .2, l = Math.hypot(1, g); ny = 1 / l; nf = g / l; d /= l; } else if (pf <= pb && pf < pl + .25) { d = pf; nf = 1; } else if (pb < pl) { d = pb; nf = -1; } else { d = pl; nx = Math.sign(x) || 1; }
-      d = Math.min(d, .22); const ax = nx * cy - nf * sy, az = -nx * sy - nf * cy; r.p[k] += ax * d; r.p[k + 1] += ny * d; r.p[k + 2] += az * d;
+      if (i === M || i === LH || i === RH || i === LK || i === RK) tc = 1; d = Math.min(d, .22); const ax = nx * cy - nf * sy, az = -nx * sy - nf * cy; r.p[k] += ax * d; r.p[k + 1] += ny * d; r.p[k + 2] += az * d;
       // təmas sürəti: nöqtə maşının səthi ilə birlikdə gedir
-      const cvx = C.vx + (C.r || 0) * -wz * -1, cvz = C.vz - (C.r || 0) * wx, vx = (r.p[k] - r.q[k]) / dt, vy = (r.p[k + 1] - r.q[k + 1]) / dt, vz = (r.p[k + 2] - r.q[k + 2]) / dt, rx = vx - cvx, rz = vz - cvz, vn = rx * ax + vy * ny + rz * az, fr = .10; let ux = rx - ax * vn, uy = vy - ny * vn, uz = rz - az * vn; ux *= 1 - fr; uy *= 1 - fr; uz *= 1 - fr; const vn1 = clamp(Math.max(vn, 0), 0, .9); if (vn < -hit) hit = -vn;
+      const cvx = C.vx + (C.r || 0) * -wz * -1, cvz = C.vz - (C.r || 0) * wx, vx = (r.p[k] - r.q[k]) / dt, vy = (r.p[k + 1] - r.q[k + 1]) / dt, vz = (r.p[k + 2] - r.q[k + 2]) / dt, rx = vx - cvx, rz = vz - cvz, vn = rx * ax + vy * ny + rz * az; let ux = rx - ax * vn, uy = vy - ny * vn, uz = rz - az * vn; const fr = Math.min(.10, .32 * (9.81 * dt * (r.on > .7 ? .3 : 2) + Math.max(0, -vn)) / (Math.hypot(ux, uy, uz) + 1e-6)); ux *= 1 - fr; uy *= 1 - fr; uz *= 1 - fr; const vn1 = clamp(Math.max(vn, 0), 0, .9); if (vn < -hit) hit = -vn;
       r.q[k] = r.p[k] - (cvx + ux + ax * vn1) * dt; r.q[k + 1] = r.p[k + 1] - (uy + ny * vn1) * dt; r.q[k + 2] = r.p[k + 2] - (cvz + uz + az * vn1) * dt; }
-    return hit;
+    // maşının üstündə ilişib qalmır: qabağa, yana və ya arxaya sürüşüb düşür
+    const lo = Math.max(r.p[M * 3 + 1], r.p[LH * 3 + 1]) - r.g[M]; if (tc && lo > .5) { r.on = Math.min((r.on || 0) + dt, 3); if (r.on > .7) { const wx = (r.p[M * 3] + r.p[LH * 3]) / 2 + dx0, wz = (r.p[M * 3 + 2] + r.p[LH * 3 + 2]) / 2 + dz0, x = wx * cy - wz * sy, f = -(wx * sy + wz * cy), sp = Math.hypot(C.vx, C.vz), gf = L2 - f, gb = L2 + f, gs = W2 - Math.abs(x); let nx = 0, nf = 0; if (sp < 2.5 && gf < s.L * .3 && gf < gs + .7) nf = 1; else if (sp < 2.5 && gb < gs + .2) nf = -1; else nx = Math.sign(x) || 1; const A = Math.min(1, (r.on - .7) * 2) * 4.2 * dt * dt, ax = (nx * cy - nf * sy) * A, az = (-nx * sy - nf * cy) * A; for (let i = 0; i < NP; i++) { r.q[i * 3] -= ax; r.q[i * 3 + 2] -= az; } } } else if (lo < .4) r.on = 0;
+    r.vc = Math.max(r.vc || 0, Math.hypot(C.vx, C.vz)); return hit;
   };
   const rod = (p, i, j, L, k) => { i *= 3; j *= 3; const dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.hypot(dx, dy, dz) || 1e-6, wi = IM[i / 3], wj = IM[j / 3], e = (d - L) / d * k / (wi + wj); p[i] += dx * e * wi; p[i + 1] += dy * e * wi; p[i + 2] += dz * e * wi; p[j] -= dx * e * wj; p[j + 1] -= dy * e * wj; p[j + 2] -= dz * e * wj; };
   const dst = (p, i, j) => Math.hypot(p[i * 3] - p[j * 3], p[i * 3 + 1] - p[j * 3 + 1], p[i * 3 + 2] - p[j * 3 + 2]);
   function step(r, dt, cars) {
-    const p = r.p, q = r.q; let mv = 0; for (let i = 0; i < NP * 3; i++) { let v = (p[i] - q[i]) * .9985; const m = 15 * dt; if (v > m) v = m; else if (v < -m) v = -m; q[i] = p[i]; p[i] += v; if (i % 3 === 1) p[i] -= 9.81 * dt * dt; }
-    for (const C of cars) { const h = pushCar(r, C, dt); if (h > r.hit) r.hit = h; }
+    const p = r.p, q = r.q; let mv = 0; for (let i = 0; i < NP * 3; i++) { let v = (p[i] - q[i]) * .9985; const m = (i % 3 === 1 && r.t > .5 ? Math.max(2.4, (r.vc || 0) * .4) : i % 3 === 1 ? 6.6 : 15) * dt; if (v > m) v = m; else if (v < -15 * dt) v = -15 * dt; q[i] = p[i]; p[i] += v; if (i % 3 === 1) p[i] -= 9.81 * dt * dt; }
+    r.vc = 0; for (const C of cars) { const h = pushCar(r, C, dt); if (h > r.hit) r.hit = h; }
     // oynaqlar
     const h = r.h; frames(r, r.P, r.C); a.set(0, 0, 1).applyQuaternion(r.P);
     for (let n = 0; n < 7; n++) {
