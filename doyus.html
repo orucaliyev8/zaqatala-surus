@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Zaqatala dağlarında döyüş</title>
+<meta name="claude:search" content="Zaqatala dağlarında keçən üçölçülü döyüş oyunu: ovçu Toğrul tüfəng, tapança, xəncər və dinamitlə meşə cığırından, daş körpüdən, dağ kəndindən keçib köhnə qalada quldurbaşı Canavarla üz-üzə gəlir. Dörd fəsil və sonsuz döyüş, telefon və kompüter üçün.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14100c">
+<link rel="stylesheet" href="font/overpass.css">
+<link rel="stylesheet" href="doyus/uslub.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Oyun səhnəsi"></canvas>
+
+<div id="hud" hidden>
+  <div id="ust"><canvas id="pus" width="600" height="68" aria-hidden="true"></canvas><p id="tap"></p><div id="basci" hidden><span>Canavar</span><i><b></b></i></div></div>
+  <div id="nis" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="vur" aria-hidden="true"></div>
+  <div id="yon" aria-hidden="true"></div>
+  <div id="isare" aria-hidden="true"></div>
+  <div id="lent" aria-live="polite"></div>
+  <p id="soz" aria-live="polite"></p>
+  <p id="xeb" role="alert"></p>
+  <p id="bil"></p>
+  <div id="ipucu"></div>
+  <button id="panel" data-b="swap" aria-label="Silahı dəyiş">
+    <span id="can"><b></b><i></i></span>
+    <span id="sil"><svg viewBox="0 0 64 22" aria-hidden="true"><path id="silp"/></svg><strong id="pat">5</strong><em id="eht">30</em></span>
+  </button>
+  <div id="cib"><span id="cmed"></span><span id="cbom"></span></div>
+  <button id="dayan" data-u="pause" aria-label="Fasilə"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="tch" hidden>
+    <div id="joy"><i></i></div>
+    <button data-b="fire" class="ates" aria-label="Atəş"><svg viewBox="0 0 24 24"><path d="M9 21h6v-9c0-4-1.4-7-3-9-1.6 2-3 5-3 9zM9 17h6"/></svg></button>
+    <button data-b="aim" aria-label="Nişan al"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+    <button data-b="roll" aria-label="Diyirlən və ya aş"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 1 1 3 6M7 19v-5M7 19H2"/></svg></button>
+    <button data-b="crouch" aria-label="Çömbəl"><svg viewBox="0 0 24 24"><circle cx="13" cy="5" r="2.2"/><path d="M12 9l-3 5 5 1v5M9 14l-4 1v5M13 10l4 2"/></svg></button>
+    <button data-b="reload" aria-label="Doldur"><svg viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 6M20 3v6h-6"/></svg></button>
+    <button data-b="melee" aria-label="Xəncər"><svg viewBox="0 0 24 24"><path d="M20 4L9 15M20 4l-3 7-6 6-3-3 6-6zM6 13l5 5M8 16l-4 4"/></svg></button>
+    <button data-b="bomb" aria-label="Dinamit"><svg viewBox="0 0 24 24"><path d="M7 10h4v11H7zM12 10h4v11h-4zM7 15h9M13 10c0-4 2-5 5-5M18 3v4M16 5h4"/></svg><small></small></button>
+    <button data-b="heal" aria-label="Yaranı sar"><svg viewBox="0 0 24 24"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg><small></small></button>
+  </div>
+</div>
+
+<main id="yuk"><div class="xalca"></div><div class="yic"><h1>Zaqatala dağlarında <b>döyüş</b></h1><div class="zol"><i></i></div><p id="yukm">Yüklənir</p></div></main>
+
+<section id="menyu" class="ekr" hidden><div class="xalca"></div><div class="mic">
+  <h1>Zaqatala dağlarında <b>döyüş</b></h1>
+  <button class="bas" data-u="next"><span>Oyna</span><small></small></button>
+  <ol id="fes"></ol>
+  <nav><button data-u="ayar">Ayarlar</button><button data-u="idare">İdarə</button><button data-u="menbe">Mənbələr</button></nav>
+</div></section>
+
+<section id="pen" class="ekr orta" hidden role="dialog" aria-modal="true" aria-labelledby="penb"><div class="vereq"><div class="xalca"></div><h2 id="penb"></h2><div id="peni"></div><div class="dug"></div></div></section>
+<div id="goz" hidden><p>Yüklənir</p></div>
+
+<script src="js/three.min.js"></script>
+<script src="doyus/siyahi.js"></script>
+<script src="doyus/nuve.js"></script>
+<script src="doyus/boru.js"></script>
+<script src="doyus/sema.js"></script>
+<script src="doyus/yer.js"></script>
+<script src="doyus/carp.js"></script>
+<script src="doyus/agac.js"></script>
+<script src="doyus/adam.js"></script>
+<script src="doyus/ses.js"></script>
+<script src="doyus/silah.js"></script>
+<script src="doyus/kisi.js"></script>
+<script src="doyus/dusmen.js"></script>
+<script src="doyus/oyun.js"></script>
+<script src="doyus/arayuz.js"></script>
+</body>
+</html>
