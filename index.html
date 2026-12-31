@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Zaqatala sürüş simulyatoru</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zaqatala">
+<meta name="theme-color" content="#0b4a9c">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="font/overpass.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-s="load">
+<canvas id="gl" aria-label="Oyun səhnəsi"></canvas>
+
+<div id="load"><h1>Zaqatala</h1><p id="ltext">Xəritə yüklənir</p><div class="lb"><div id="lbar"></div></div></div>
+
+<section id="menu" hidden aria-label="Menyu">
+  <div class="board">
+    <h1>Zaqatala</h1>
+    <p class="sub">Şəhərin və Əliabadın real yolları</p>
+    <div class="seg" id="msea" role="group" aria-label="Fəsil"></div>
+    <div class="car"><button type="button" id="cprev" aria-label="Əvvəlki maşın">‹</button><div><h2 id="cname"></h2><p id="cdesc"></p></div><button type="button" id="cnext" aria-label="Növbəti maşın">›</button></div>
+    <div id="bars"></div>
+    <div id="cols"></div>
+    <fieldset class="modes"><legend>Rejim</legend>
+      <label><input type="radio" name="mode" value="free" id="m-free"><svg viewBox="0 0 24 24"><path d="M12 21V5M6 11l6-7 6 7"/></svg><span><b>Sərbəst sürüş</b><small>Xəritədən istədiyin yeri seç</small></span></label>
+      <label><input type="radio" name="mode" value="taxi" id="m-taxi"><svg viewBox="0 0 24 24"><path d="M6 21v-9q0-4 4-4h9M14 3l6 5-6 5"/></svg><span><b>Taksi</b><small>Sərnişini rahat çatdır, pul qazan</small></span></label>
+      <label><input type="radio" name="mode" value="trial" id="m-trial"><svg viewBox="0 0 24 24"><path d="M18 21v-9q0-4-4-4H5M10 3L4 8l6 5"/></svg><span><b>Vaxta qarşı</b><small>Avtovağzaldan Car kəndinə 6 nöqtə</small></span></label>
+    </fieldset>
+    <label class="row" for="mstart"><span>Başlanğıc</span><select id="mstart"></select></label>
+    <div class="row"><span>Vaxt</span><div class="seg" id="mtime"></div></div>
+    <div class="row"><span>Hava</span><div class="seg" id="mwea"></div></div>
+    <div class="row tilts"><span>Əymə</span><div class="seg" id="mtilt"></div></div>
+    <div class="row"><span>Qutu</span><div class="seg" id="mgear"></div></div>
+    <div class="row"><span>Fizika</span><div class="seg" id="mas"></div></div>
+    <div class="row"><span>Qrafika</span><div class="seg" id="mq"></div></div>
+    <p class="keys"><b>W A S D</b> sürmək <b>Shift</b> yavaş qaz və əyləc <b>Boşluq</b> əl əyləci <b>B</b> əl əyləcini bağla <b>N</b> şüşəsilən <b>C</b> kamera <b>M</b> xəritə <b>Z X</b> dönmə işığı <b>L</b> işıqlar <b>H</b> siqnal <b>R</b> yola qaytar</p>
+    <p class="src">Küçələr, bina konturları və müəssisə adları: © OpenStreetMap iştirakçıları, Overture Maps, Microsoft. Dam, yer və dağ rəngləri, peyk xəritəsi: dəyişdirilmiş Copernicus Sentinel-2 məlumatı (2022–2026). Ağacların yeri və hündürlüyü: Meta və World Resources Institute, Canopy Height Maps v2 (CC BY 4.0), ilkin şəkil © 2016 Vantor; oyun üçün ayrı-ayrı ağaclara çevrilib. Relyef: Mapzen/AWS Terrain Tiles. Səth və səma fotoları: Poly Haven, ambientCG (CC0). Yarpaq və qabıq: ez-tree. Piyadalar və hərəkətləri: Microsoft Rocketbox (MIT). Patrul maşını: BMW 3 seriya (F30), rənglənməsi Azərbaycan yol polisi maşınlarının açıq fotolarına görə çəkilib; oyunun rəsmi qurumla əlaqəsi yoxdur. Yanacaqdoldurma məntəqələrinin yeri: Azpetrolun saytı, GoMap kataloqu və Overture Maps; Azpetrolun görünüşü onun saytındakı Zaqatala məntəqəsi fotosuna, qiymətlər 2026-cı ilə görədir. Digər üç məntəqənin rəngi, nişanı və quruluşu şərtidir, oyunun bu markalarla əlaqəsi yoxdur. «Kəndimiz» restoranının yeri: Restaurant Guru, bina konturu: Microsoft; görünüşü, həyəti, köşkləri və lövhələri təxminidir, oyunun restoranla əlaqəsi yoxdur. Adi evlərin fasadları, lövhələrin dizaynı, radarlar, yoldakı digər maşınlar, yol polisi postları, patrulun nömrəsi və cərimə məbləğləri oyun üçün uydurulub.</p>
+  </div>
+  <div class="go"><button type="button" id="go">Sür</button><p id="wallet"></p></div>
+</section>
+
+<div id="hud" hidden>
+  <div class="top">
+    <div id="nav" hidden><svg id="arrow" viewBox="0 0 24 24"><path d="M12 21V5M5 12l7-8 7 8"/></svg><div><b id="ndist"></b> <span id="nstr"></span><small id="ndest"></small></div></div>
+    <div id="toasts" role="status"></div>
+  </div>
+  <div class="corner"><div class="job"><b id="ja"></b><span id="jb"></span><div id="bar"><div id="barf"></div></div></div><div class="plate"><i id="limit"></i><span id="street"></span></div></div>
+  <div class="btns"><button type="button" id="bcam" aria-label="Kamera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button type="button" id="bmap" aria-label="Xəritə"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button type="button" id="bpause" aria-label="Fasilə"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <canvas id="mini" aria-hidden="true"></canvas>
+  <canvas id="gauge" aria-hidden="true"></canvas>
+  <div id="count"></div>
+  <div class="turn"><button type="button" id="pleft" aria-label="Sola"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button type="button" id="pright" aria-label="Sağa"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+  <div class="shift"><button type="button" id="pdn" aria-label="Ötürmə aşağı">−</button><button type="button" id="pup" aria-label="Ötürmə yuxarı">+</button></div>
+  <div class="tools"><button type="button" id="bhb" aria-label="Əl əyləci" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.6"/><path d="M4.2 5.5a10.4 10.4 0 0 0 0 13M19.8 5.5a10.4 10.4 0 0 1 0 13M10.4 15.4V8.8h2.2a2 2 0 0 1 0 4h-2.2"/></svg></button><button type="button" id="blit" aria-label="İşıqlar" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 5.5C16 5.5 20.5 8 20.5 12S16 18.5 11 18.5c-1.6-3.6-1.6-9.4 0-13zM7.4 7L3 8.4M6.7 10.4l-4.2.9M6.7 14l-4.2.9M7.4 17.2L3 18.6"/></svg></button><button type="button" id="bwip" aria-label="Şüşəsilənlər" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 9.5C8 4.7 16 4.7 21.5 9.5L18.6 17H5.4zM12 19.5L7.6 10.4M12 19.5h.01"/></svg></button><button type="button" id="bsir" aria-label="Siren" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 17v-5a6 6 0 0 1 12 0v5M4 20h16M12 2.5v1.6M4.2 5.4l1.2 1.1M19.8 5.4l-1.2 1.1M12 9.5v3.5"/></svg></button></div>
+  <button type="button" id="bten" hidden>Təkəri dəyiş</button>
+  <button type="button" class="pedal" id="pbrk" aria-label="Əyləc"><i><b></b><span>Əyləc</span><em></em></i></button><button type="button" class="pedal" id="pgas" aria-label="Qaz"><i><b></b><span>Qaz</span><em></em></i></button>
+  <div id="flash"></div>
+  <div id="ydm" role="dialog" aria-labelledby="yn" hidden><div class="ph"><i id="yi"></i><b id="yn"></b></div><p id="yc"></p><p id="yw"></p><div class="seg" id="yf" role="group" aria-label="Yanacaq növü"></div><div class="seg" id="ya" role="group" aria-label="Miqdar"></div><button type="button" id="ygo">Doldur</button></div>
+  <div id="pol" role="alertdialog" aria-labelledby="polt" hidden><div class="ph"><i></i><b>Yol polisi</b></div><p id="polt"></p><ul id="poll"></ul><div class="pb"><button type="button" id="polp">Cəriməni ödə</button><button type="button" id="poln">Üzr istə</button></div></div>
+</div>
+
+<div id="pause" hidden><div class="box"><h2>Fasilə</h2><button type="button" id="bres">Davam et</button><button type="button" id="bresp">Yola qaytar və təmir et</button><button type="button" id="bzero">Telefonun düz vəziyyətini təyin et</button><button type="button" id="bsnd"></button><button type="button" id="bmenu">Menyuya qayıt</button></div></div>
+
+<div id="map" hidden><canvas id="bigmap"></canvas><p id="mhint">Getmək istədiyin yerə toxun</p><div class="mb"><button type="button" id="zin" aria-label="Yaxınlaşdır">+</button><button type="button" id="zout" aria-label="Uzaqlaşdır">−</button><button type="button" id="brec">Mən</button><button type="button" id="bsat">Sxem</button><button type="button" id="bfuel">Yanacaq</button></div><button type="button" id="bclose">Bağla</button></div>
+
+<script>var VER = "1.364.333";</script>
+<script src="ios.js"></script>
+<script src="js/tilt.js"></script>
+<script>if (matchMedia('(pointer: coarse)').matches) Tilt.boot();</script>
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/flora.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ydm.js"></script>
+<script src="js/village.js"></script>
+<script src="js/roads.js"></script>
+<script src="js/alley.js"></script>
+<script src="js/aliabad.js"></script>
+<script src="js/kendimiz.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/fesil.js"></script>
+<script src="js/car.js"></script>
+<script src="js/silen.js"></script>
+<script src="js/zede.js"></script>
+<script src="js/teker.js"></script>
+<script src="js/model.js"></script>
+<script src="js/dash.js"></script>
+<script src="js/heyvan.js"></script>
+<script src="js/people.js"></script>
+<script src="js/polis.js"></script>
+<script src="js/ppx.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
