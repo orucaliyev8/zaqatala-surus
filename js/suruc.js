@@ -9,7 +9,7 @@ const Drv = { hear: false, horn: 0, lit: 0, say: null };
   const putJ = (B, j, x, z, hx, hz) => { B.x[j] = x; B.z[j] = z; B.hx[j] = hx; B.hz[j] = hz; const c = me.cz, h = me.h; B.fx[j] = x + hx * (h - c); B.fz[j] = z + hz * (h - c); B.bx[j] = x - hx * (h + c); B.bz[j] = z - hz * (h + c); };
   // oyunçunun yaxın 3,5 saniyəsi: yolla düz gedirsə yol boyu, dönürsə sükana görə
   D.look = function (P, dt) {
-    const s = P.s, hx = -Math.sin(P.yaw), hz = -Math.cos(P.yaw), v = P.vx * hx + P.vz * hz, far = Math.hypot(P.x - me.x, P.z - me.z) > 12; me.r = s.W / 2; me.L = s.L; me.h = s.L / 2 - me.r; me.cz = s.cz || 0; me.hx = hx; me.hz = hz; me.x = P.x; me.z = P.z;
+    const s = P.s, hx = -Math.sin(P.yaw), hz = -Math.cos(P.yaw), v = P.vx * hx + P.vz * hz, far = Math.hypot(P.x - me.x, P.z - me.z) > 12; const kt = P.plow ? Kotan.tail - .2 : 0; me.r = s.W / 2; me.L = s.L + kt; me.h = me.L / 2 - me.r; me.cz = (s.cz || 0) - kt / 2; me.hx = hx; me.hz = hz; me.x = P.x; me.z = P.z;
     if (!me.ok || far) { me.a = 0; me.ok = 1; } else if (dt > 0) me.a += (clamp((v - me.pv) / dt, -9, 3.5) - me.a) * Math.min(1, dt * 7); me.pv = me.v = v;
     let E = null, d = 1, s0 = 0, l0 = 0, lv = 0; if (v > 1.5) { Z.road(P.x, P.z, rd, true); const e = rd.e; if (e && rd.d < e.w / 2 + .8) { s0 = e.s[rd.k] + rd.t * (e.s[rd.k + 1] - e.s[rd.k]); Z.at(e, s0, o1); const q = o1.dx * hx + o1.dz * hz; d = q < 0 ? -1 : 1; Z.at(e, s0 + d * 7, o2); const cu = (o1.dz * o2.dx - o1.dx * o2.dz) * v / 7; // yolun öz döngəsi
       if (Math.abs(q) > .93 && Math.abs(P.r - cu) < .22) { E = e; l0 = ((P.x - o1.x) * -o1.dz + (P.z - o1.z) * o1.dx) * d; lv = (hx * -o1.dz + hz * o1.dx) * d * v; } } }

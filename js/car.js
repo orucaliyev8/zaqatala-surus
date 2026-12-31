@@ -22,7 +22,8 @@ CARS.traktor = { n: 'Zoomlion RK704', d: '2025, təkərli traktor, 70 a.g. dizel
 CARS.van = { n: 'Mikroavtobus', L: 5, W: 1.9, H: 2.2, wb: 3, fa: 1.75, tr: 1.6, R: .33, cols: ['#eceeee', '#e8e4d8', '#c9ced2', '#3d5a78', '#f0f0ee'] };
 const SURF = [ // [tutma, sürüşmə bucağı əmsalı, müqavimət, kələ-kötürlük m, ad]
   { mu: 1, sl: 1, rr: .013, b: .0025, n: 'Asfalt' }, { mu: .66, sl: 1.9, rr: .024, b: .014, n: 'Çınqıl' }, { mu: .6, sl: 2, rr: .035, b: .022, n: 'Torpaq yol' },
-  { mu: .95, sl: 1, rr: .014, b: .006, n: 'Səki' }, { mu: .5, sl: 1.8, rr: .06, b: .024, n: 'Ot' }, { mu: .48, sl: 2.2, rr: .1, b: .05, n: 'Çay daşı' }];
+  { mu: .95, sl: 1, rr: .014, b: .006, n: 'Səki' }, { mu: .5, sl: 1.8, rr: .06, b: .024, n: 'Ot' }, { mu: .48, sl: 2.2, rr: .1, b: .05, n: 'Çay daşı' },
+  { mu: .56, sl: 2, rr: .085, b: .032, n: 'Şum' }];
 
 class CarPhys {
   constructor(id) {
@@ -53,7 +54,8 @@ class CarPhys {
     const rate = (inp.steer ? 2.6 : 3.4) * (1 - .45 * clamp(av / 40, 0, 1)); this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
     // ötürmə
     const G_ = this.gear > 0 ? s.gears[this.gear - 1] * s.fin : this.gear < 0 ? -s.rev * s.fin : 0; let ww = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) ww += this.w[i] / this.nd; if (this.shiftT > 0) this.shiftT -= dt;
-    let thr = inp.thr; if (vf * 3.6 > s.top) thr = 0; const inGear = G_ && this.shiftT <= 0, wr = ww * G_ * 9.5493, dam = 1 - .45 * clamp((this.damage || 0) / 100, 0, 1); let Td = 0; if (inp.tc && vf > 0) { let k = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) k = Math.max(k, this.kap?.[i] || 0); if (k > .14) thr *= clamp(1 - (k - .14) * 7, .12, 1); }
+    let thr = inp.thr; if (vf * 3.6 > s.top) thr = 0; const inGear = G_ && this.shiftT <= 0, wr = ww * G_ * 9.5493, dam = 1 - .45 * clamp((this.damage || 0) / 100, 0, 1); let Td = 0; if (inp.tc && vf > 0) { let k = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) k = Math.max(k, this.kap?.[i] || 0); const k0 = this.plow && this.plow.b > 0 ? .42 : .14; if (k > k0) thr *= clamp(1 - (k - k0) * 7, .12, 1); }
+    if (this.plow && this.plow.b > 0 && G_ > 0 && thr > .05) thr *= clamp((1000 + 1450 * inp.thr - wr) / 220, 0, 1) / inp.thr; // dizelin tənzimləyicisi: pedal dövriyyəni təyin edir
     if (inp.fuel === 0) thr = 0; const idle = s.idle || 820, off = inp.fuel === 0 && av < 1 && !s.ev ? this.rpm * (1 - Math.min(1, dt * 3)) : -1; // yanacaqsız dayanan mühərrik sönür
     if (s.ev) this.hybrid(dt, inGear, thr, G_ ? wr : ww * s.fin * 9.5493, inp.fuel);
     if (inGear && s.ev) { if (wr > s.red) thr = 0; Td = this.torque(Math.abs(wr)) * thr * dam * G_; if (thr < .05) Td -= s.regen * clamp(wr / 1200, -1, 1) * G_; }
@@ -66,7 +68,7 @@ class CarPhys {
     if (off >= 0) this.rpm = off; this.rpm = clamp(this.rpm, s.ev || inp.fuel === 0 && av < 1 ? 0 : 600, s.red + 150); this.thr = thr; this.load = inGear ? thr : thr * .3;
     // qutu
     if (inp.auto && this.shiftT <= 0 && this.t - this.lastShift > .45) {
-      if (this.gear > 0) { const up = lerp(s.trk ? 1650 : 2500, s.red * (s.trk ? .90 : .955), clamp(thr * 1.1, 0, 1)), dn = lerp(s.trk ? 1000 : 1250, s.red * (s.trk ? .56 : .44), thr * thr); if (wr > up && this.gear < s.gears.length && !(this.kap && Math.max(...this.kap) > .35 && vf < 9)) this.shift(1); else if (wr < dn && this.gear > (s.g0 || 1)) { const nr = wr * s.gears[this.gear - 2] / s.gears[this.gear - 1]; if (nr < up * .92) this.shift(-1); } }
+      if (this.gear > 0) { const kt = this.plow && this.plow.on, lo = kt ? 6 : s.g0 || 1, hi = kt ? 6 : s.gears.length, up = lerp(s.trk ? 1650 : 2500, s.red * (s.trk ? .90 : .955), clamp(thr * 1.1, 0, 1)), dn = lerp(s.trk ? 1000 : 1250, s.red * (s.trk ? .56 : .44), thr * thr); if (this.gear > hi || kt && this.gear < lo) { this.gear = hi; this.shiftT = .35; this.lastShift = this.t; this.shifted = true; } else if (wr > up && this.gear < hi && (!s.trk || this.ax > .12) && !(this.kap && Math.max(...this.kap) > .35 && vf < 9)) this.shift(1); else if (wr < dn && this.gear > lo) { const nr = wr * s.gears[this.gear - 2] / s.gears[this.gear - 1]; if (nr < up * .92) this.shift(-1); } }
     }
     // asqı
     const hub = this.y; let SFy = 0, Mp = 0, Mr = 0, Fwx = 0, Fwz = 0, Mz = 0; const comp = this.cp, X = [];
@@ -79,13 +81,17 @@ class CarPhys {
     // təkərlər
     const kap = this.kap || (this.kap = [0, 0, 0, 0]); let rrSum = 0;
     for (let i = 0; i < 4; i++) {
-      const lx = this.wx[i], lf = this.wf[i], g = this.gnd[i], sf = SURF[g.surf], d = i < 2 ? this.steer + (this.toe || 0) : 0, cd = Math.cos(d), sd = Math.sin(d), a = vf + this.r * lx, b = vr - this.r * lf, u = a * cd - b * sd, w = b * cd + a * sd, N = this.N[i], off = s.off && g.surf ? 1.22 : 1, fl = this.flat[i], m0 = s.mu * sf.mu * off * (fl ? Teker.grip(fl) : 1) * (Sky.snow ? g.surf ? .74 : .62 : Sky.wet ? g.surf ? .85 : .74 : 1) * (1 - .1 * (N / this.N0[i] - 1)), den = Math.max(Math.abs(u), 2.2), kp = .11 * sf.sl, ap = .14 * sf.sl * (1 + .9 * Math.min(fl, 1));
+      const lx = this.wx[i], lf = this.wf[i], g = this.gnd[i], sf = SURF[g.surf], d = i < 2 ? this.steer + (this.toe || 0) : 0, cd = Math.cos(d), sd = Math.sin(d), a = vf + this.r * lx, b = vr - this.r * lf, u = a * cd - b * sd, w = b * cd + a * sd, N = this.N[i], off = s.off && g.surf ? this.plow && this.plow.b > 0 ? 1.45 : 1.22 : 1, fl = this.flat[i], m0 = s.mu * sf.mu * off * (fl ? Teker.grip(fl) : 1) * (Sky.snow ? g.surf ? this.plow && this.plow.b > 0 ? .88 : .74 : .62 : Sky.wet ? g.surf ? .85 : .74 : 1) * (1 - .1 * (N / this.N0[i] - 1)), den = Math.max(Math.abs(u), 2.2), kp = .11 * sf.sl, ap = .14 * sf.sl * (1 + .9 * Math.min(fl, 1));
       const k = (this.w[i] * s.R - u) / den, ta = w / den, sx = k / kp, sa = ta / ap, S = Math.hypot(sx, sa) || 1e-6, mg = Math.max(.1, m0) * N, F = mg * Math.sin(1.42 * Math.atan(2 * S)), fx = F * sx / S, fy = -F * sa / S; kap[i] = k; this.slip[i] = Math.abs(u) + Math.abs(w) + Math.abs(this.w[i]) * s.R > 1.2 ? clamp((S - .85) / 1.3, 0, 1) * clamp(N / this.N0[i], 0, 1.3) : 0;
       let Tb = inp.brk * s.brk * (i < 2 ? .66 : .34) * (i < 2 ? 1 : clamp(N / this.N0[i], .3, 1)); if ((s.abs || inp.absOn) && inp.brk && Math.abs(u) > 2 && k * Math.sign(u) < -.13) Tb *= .25; if (inp.hb && i > 1) Tb += s.m * 1.9 * inp.hb;
       const T = this.driven[i] ? Td / this.nd : 0, I = s.wIn + (this.driven[i] && inGear ? this.wIe * G_ * G_ / this.nd : 0), Kx = (S < 1.3 ? 1 : .25) * mg * 2.84 / kp / den * s.R * s.R, Ie = I + dt * Kx; let w1 = this.w[i] + dt * (T - fx * s.R) / Ie; const db = dt * Tb / Ie; w1 = Math.abs(w1) <= db ? 0 : w1 - Math.sign(w1) * db; this.w[i] = w1; this.rot[i] += w1 * dt;
       const fd = fl ? fx - clamp(u, -1, 1) * N * Teker.drag(fl, Math.abs(u)) : fx, bx = fd * cd + fy * sd, by = fy * cd - fd * sd + (fl && av > 2 ? N * .05 * Math.min(fl, 1) * Math.sin(this.rot[i]) : 0); // fx irəli, fy sağa
       const WX = Fx * bx + Rx * by - N * g.dx * .98, WZ = Fz * bx + Rz * by - N * g.dz * .98; Fwx += WX; Fwz += WZ; Mz += bx * lx - by * lf; Mp += bx * s.hcg; Mr += by * s.hcg; rrSum += N * sf.rr * (Sky.snow ? g.surf ? 2.1 : 1.6 : 1);
     }
+    // traktor torpaqda: ön körpü qoşulur, təkər boşa fırlananda (şumda həmişə) arxa diferensial kilidlənir
+    if (s.trk && (this.gnd[2].surf || this.gnd[3].surf)) { const w = this.w, on = this.plow && this.plow.b > 0, m = (w[0] + w[1] + w[2] + w[3]) / 4, d = (w[0] - w[1]) / 2, e = (w[2] - w[3]) / 2 * (on ? 0 : Math.max(kap[2], kap[3]) > .16 ? .9 : 1); w[0] = m + d; w[1] = m - d; w[2] = m + e; w[3] = m - e; }
+    // kotan: qaldırılanda ağırlığı arxa körpünü basır; torpaqda geriyə dartır və yana sürüşməyə qoymur
+    if (this.plow) { const q = this.plow, W = 4560 * (1 - .45 * q.b), l = q.l; SFy -= W; Mp += W * (l - .2); if (q.b > 0) { const vl = vr + this.r * l, s1 = Sky.snow ? .60 : Sky.wet ? .80 : 1, D = q.b * s1 * (10600 + 380 * vf * vf) * (1 - .32 * clamp((Math.max(kap[2], kap[3]) - .14) / .22, 0, 1)) * clamp(vf / .12, -1, 1), S1 = -clamp(vl * 13000, -9500, 9500) * q.b; Fwx += -Fx * D + Rx * S1; Fwz += -Fz * D + Rz * S1; Mz += S1 * l; Mp -= D * .5; if (inp.assist && Math.abs(inp.steer) < .03) Mz -= this.r * this.Iz * 5; } }
     // hava + diyirlənmə müqaviməti
     const V = Math.hypot(this.vx, this.vz), Dg = .6 * s.cd * V + (V > .05 ? rrSum / Math.max(V, .6) : 0); Fwx -= this.vx * Dg; Fwz -= this.vz * Dg;
     // stabillik köməyi
@@ -97,10 +103,10 @@ class CarPhys {
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.yaw = wrapPi(this.yaw + this.r * dt); this.pitch = clamp(this.pitch + this.pr * dt, -.5, .5); this.roll = clamp(this.roll + this.rr * dt, -.42, .42);
     const gy = Z.base(this.x, this.z); if (this.y < gy - 4) this.y = gy + s.hcg;
   }
-  circles() { const s = this.s, r = s.W / 2, o = s.L / 2 - r, k = this._c || (this._c = [{}, {}, {}]), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); [o, 0, -o].forEach((q, i) => { const f = q + (s.cz || 0); k[i].x = this.x - sy * f; k[i].z = this.z - cy * f; k[i].r = r; }); return k; }
+  circles() { const s = this.s, r = s.W / 2, o = s.L / 2 - r, k = this._c || (this._c = [{}, {}, {}]), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); [o, 0, -o].forEach((q, i) => { const f = q + (s.cz || 0); k[i].x = this.x - sy * f; k[i].z = this.z - cy * f; k[i].r = r; }); if (this.plow) { for (const [i, f, q] of [[3, -2.75, .70], [4, -3.85, .60]]) { const o1 = k[i] || (k[i] = {}); o1.x = this.x - sy * f; o1.z = this.z - cy * f; o1.r = q; } k.length = 5; } else k.length = 3; return k; }
   impulse(px, pz, nx, nz, dep, e = .18, mo = Infinity, ov) { // n: xaricə; ov: digər cismin sürəti
     this.x += nx * dep; this.z += nz * dep; const rx = px - this.x, rz = pz - this.z, vx = this.vx + this.r * rz - (ov ? ov[0] : 0), vz = this.vz - this.r * rx - (ov ? ov[1] : 0), vn = vx * nx + vz * nz; if (vn >= 0) return 0;
     const rn = rz * nx - rx * nz, im = 1 / this.s.m, ii = 1 / this.Iz, j = -(1 + e) * vn / (im + rn * rn * ii + (mo === Infinity ? 0 : 1 / mo)); let tx = vx - vn * nx, tz = vz - vn * nz; const tl = Math.hypot(tx, tz); let jt = 0; if (tl > .01) { tx /= tl; tz /= tl; const rt = rz * tx - rx * tz; jt = -Math.min(.32 * j, tl / (im + rt * rt * ii)); } const Jx = nx * j + tx * jt, Jz = nz * j + tz * jt; this.vx += Jx * im; this.vz += Jz * im; this.r += (rz * Jx - rx * Jz) * ii; this.Jx = Jx; this.Jz = Jz; const h = this.hc; if (!h || -vn > h.v || h.v < 1.3 && tl > h.vt) this.hc = { v: -vn, vt: tl, px, pz, nx, nz, k: this._k || 0 }; return -vn;
   }
-  collide(col) { let hit = 0; for (const c of this.circles()) { this._k = 0; for (const s of col.s) { const d = segDist(c.x, c.z, s[0], s[1], s[2], s[3]); if (d < c.r && d > 1e-4) hit = Math.max(hit, this.impulse(segD.x, segD.z, (c.x - segD.x) / d, (c.z - segD.z) / d, c.r - d)); } this._k = 1; for (const t of col.c) { const dx = c.x - t[0], dz = c.z - t[1], d = Math.hypot(dx, dz), R = c.r + t[2]; if (d < R && d > 1e-4) hit = Math.max(hit, this.impulse(t[0] + dx / d * t[2], t[1] + dz / d * t[2], dx / d, dz / d, R - d)); } } return hit; }
+  collide(col) { let hit = 0, n = 0; for (const c of this.circles()) { const h0 = this.hc, kt = n++ > 2; if (kt) this.hc = { v: 1e9, vt: 1e9 }; this._k = 0; for (const s of col.s) { const d = segDist(c.x, c.z, s[0], s[1], s[2], s[3]); if (d < c.r && d > 1e-4) hit = Math.max(hit, this.impulse(segD.x, segD.z, (c.x - segD.x) / d, (c.z - segD.z) / d, c.r - d)); } this._k = 1; for (const t of col.c) { const dx = c.x - t[0], dz = c.z - t[1], d = Math.hypot(dx, dz), R = c.r + t[2]; if (d < R && d > 1e-4) hit = Math.max(hit, this.impulse(t[0] + dx / d * t[2], t[1] + dz / d * t[2], dx / d, dz / d, R - d)); } if (kt) this.hc = h0; } return hit; }
 }
