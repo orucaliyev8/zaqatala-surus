@@ -22,7 +22,7 @@ const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI)
 
 // ---------- yükləmə
 Z.fetchAll = async function (onProg) {
-  const list = [['height', 103], ['far', 354], ['trees', 1383], ['roads', 309], ['buildings', 867], ['land', 63], ['misc', 9], ['signs', 6], ['s_map', 573], ['s_bld', 658]];
+  const list = [['height', 103], ['far', 354], ['trees', 1383], ['roads', 309], ['buildings', 867], ['land', 63], ['misc', 9], ['signs', 6], ['s_map', 573], ['s_bld', 658], ['t_yard', 985]];
   const total = list.reduce((a, b) => a + b[1], 0) * 1024; let got = 0; const out = {};
   await Promise.all(list.map(async ([n]) => {
     const r = await fetch('data/' + n + '.json');
@@ -46,6 +46,13 @@ Z.addTrees = function (d, A) {
 };
 // ağacın növü və ölçüsü: hündürlük, çətir və işarələrdən (2 = qışda yaşıl, 1 = nazik uca)
 Z.TH = [11.9, 7.3, 15.9, 12.5, 2.4, 18, 18, 4.9, 6.0]; Z.TW = [11.7, 5.2, 4.1, 8.8, 3.5, 14, 14, 5.6, 6.2];
+// şəhər həyətləri (data/t_yard.json): eyvanın tərəfi, hasarlar, darvazalar, real sahələr
+Z.grad = (x, z) => { Z.base(x, z); return [G.dx, G.dz]; };
+Z.initYard = Y => { Z.yt = Y; for (const s of Y.i) s.T = 1; Z.yard = { c: Y.c, i: Y.i }; };
+Z.isT = b => b.i < Z.nB || b.i >= Z.nE; // şəhər binası (nE-dən sonrakılar: sonradan tapılmış izlər)
+Z.yf = b => !Z.isT(b) ? Z.yv ? Z.yv(b.i - Z.nB) : 0 : (Z.yt.v.charCodeAt(b.i < Z.nB ? b.i : b.i - Z.nE + Z.nB) - 48 || 0) + 2 * (hash(b.i, 41) * 4 | 0);
+Z.inVil = (x, z) => z < 3300 && x > -2400 && x < 2400 && z > -2700 || Z.inAli(x, z);
+Z.rural = (x, z) => Z.inAli(x, z) || z < 3300 && Math.hypot(x - 350, (z + 150) * 1.1) > 1500; // toyuq, inək: şəhər mərkəzindən kənarda
 Z.inAli = (x, z) => { const A = Z.AR[4]; return x >= A.X0 && z >= A.Z0 && x < A.X0 + A.W && z < A.Z0 + A.H; };
 // Əliabad: həyət və bağlarda fındıq, xurma, qoz; bir bağda eyni növ üstün olur
 Z.aliTree = (x, z, h, w, k) => { const g = hash(Math.floor(x / 44), Math.floor(z / 44)); return h < 2.7 ? (k < .55 ? 4 : 7) : h < 5.8 ? (k < (g < .62 ? .82 : .30) ? 7 : k < (g < .62 ? .90 : .80) ? 8 : k < .92 ? 1 : 4) : h < 8.2 ? (k < (g > .62 ? .60 : .30) ? 8 : k < .78 ? 1 : 0) : h < 11 ? (k < .30 ? 1 : k < .62 ? 0 : 5 + (k * 50 & 1)) : k < .52 ? 0 : k < .62 ? 1 : 5 + (k * 50 & 1); };
@@ -134,6 +141,7 @@ Z.initRoads = function (rows, misc, S2) {
     E.surf = E.c === 7 ? 2 : E.c === 8 ? 1 : (E.c === 5 || E.c === 6) && far > 1100 && hash(E.i, 5) < .42 ? 1 : 0; // 0 asfalt 1 çınqıl 2 torpaq
     E.walk = E.c <= 3 && far < 1500 ? 2 : 0;
     if (r - 2 >= nT) { const f = e[7]; E.S = 1; E.surf = f & 3; E.walk = f & 4 ? 2 : 0; E.pop = f >> 3 & 1; E.lamp = f >> 4 & 1; } // cənub: örtük, səki, yaşayış yeri, işıq
+    E.V = E.S ? E.pop : E.c >= 3 && E.c <= 6 && !E.walk; // həyətli küçə
     Z.edges.push(E); Z.nodes[E.a].e.push(E.i); Z.nodes[E.b].e.push(E.i);
     for (let i = 0; i + 1 < n; i++) {
       let br = 0; const mx = (E.x[i] + E.x[i + 1]) / 2, mz = (E.z[i] + E.z[i + 1]) / 2, k = Z.riv.cell(mx, mz);
@@ -143,6 +151,7 @@ Z.initRoads = function (rows, misc, S2) {
     }
   }
   Z.rd = new SegGrid(new Float32Array(S), 6, 24, 20);
+  for (const E of Z.edges) if (!E.S && E.c === 8) { const q = Z.at(E, E.len / 2, {}); if (Z.yt.i.some(s => 'kzmx'.includes(s[0]) && Z.inPoly(s[3], q.x, q.z))) { E.pk = 1; E.w = Math.max(E.w, 2.4); } } // parkdakı real cığırlar daş döşəmədir
 };
 // ən yaxın yol (≈20 m-ə qədər); kənar məsafəsi = d - w/2
 Z.road = function (x, z, out, drive) {
@@ -277,7 +286,7 @@ Z.loadSouth = () => Z.sP || (Z.sP = (async () => {
   const [T, F, Y, H] = await Promise.all([js('s_trees'), js('s_far'), js('s_yard'), js('s_hgt').catch(() => null), im('sat_s1'), im('sat_s2'), im('sat_s3'), im('sat_s4'), im('mid2_c'), im('mid2_n')]);
   // ölçülmüş hündürlük: mərtəbə və kürsü (data/s_hgt.json ayrıca lisenziyalıdır, olmasa təxmini mərtəbə qalır)
   if (H) for (let i = 0; i < H.v.length; i++) { const c = H.v.charCodeAt(i) - 48; if (c > 3) Z.bld[Z.nB + i].f = c >> 2; }
-  Z.yv = i => Y.v.charCodeAt(i) - 48 + (H ? (H.v.charCodeAt(i) - 48 & 3) * 2 : 0); Z.yard = Y;
+  Z.yv = i => Y.v.charCodeAt(i) - 48 + (H ? (H.v.charCodeAt(i) - 48 & 3) * 2 : 0); Z.yard = { c: Object.assign({}, Z.yt.c, Y.c), i: Z.yt.i.concat(Y.i) };
   for (let k = 0; k < 4; k++) { Z.addTrees(T[k], Z.AR[k + 1]); await new Promise(r => setTimeout(r, 30)); }
   for (let k = 1; k < 5; k++) Z.AR[k].ready = true; Sky.farSouth(F); Z.southDone = true;
 })().catch(e => { console.error(e); Z.sP = null; throw e; }));

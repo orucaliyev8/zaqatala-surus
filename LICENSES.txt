@@ -98,6 +98,24 @@ Storey counts and plinth heights south of the town (data/s_hgt.json): derived fr
   one or two storeys and a plinth level. Kept in its own file; the game also runs without it.
 Terrain heights: Terrain Tiles on AWS (Mapzen, Tilezen); SRTM and GMTED2010 courtesy of the U.S. Geological Survey.
 Signs carry real place names as plain text only; their design is invented and implies no endorsement.
+Town additions (data/t_yard.json): 367 more building outlines, parks, squares, sports pitches, school grounds and parking areas from
+  the same Overture Maps, OpenStreetMap and Microsoft sources, ODbL 1.0. Which candidate outlines are real was checked against the
+  Sentinel-2 and canopy-height data named above. Fences, gates, vegetable beds, benches, lamps and monument shapes are generated
+  for this game and are not surveyed.
+
+Engine sounds (snd/*.mp3): cut from real recordings, all under Creative Commons Attribution 3.0 Unported,
+https://creativecommons.org/licenses/by/3.0/, taken from Wikimedia Commons. Changes: short parts brought to a constant engine speed,
+background noise reduced, equalised and made into seamless loops. No endorsement by the authors or the car makers is implied.
+  snd/lada.mp3 (Klassik 07, LADA 2107): Lada 1500 Combi 1981, freesound.org sounds 255122 and 255126, author YleArkisto (Yle Archives)
+  snd/niva.mp3 (Dağçı 4x4): "Lada 2101 engine", author Adrian _ (Adrijen), YouTube
+  snd/tjet.mp3 (Fiat Doblo PPX): "Fiat Grande Punto 1.4 t-jet exhaust", author Adri Drives, YouTube;
+    "Fiat Bravo acceleration 0-210 (stock 150 hp)", author michael maurice, YouTube
+  snd/bmw.mp3 (BMW 328i police): "2020 G20 BMW 330i 0-60 Acceleration, Sound & Driving", author Foot to Pedal, YouTube
+  snd/sx4.mp3 (Kia Cerato, Hyundai Elantra, BYD, UNI-Z, Prius petrol engine): "Suzuki SX4 4X4 acceleration z 0 na 60", author smb, YouTube
+  snd/i30n.mp3 (Qafqaz GT): "Hyundai i30N // SOUND EXHAUST // 2.0 T-GDI 275HP", author DL Automotive Experience, YouTube;
+    "Hyundai i30 III gen. FL 2.0 T-GDI version N DCT - exhaust sound", author MarcinGP, YouTube
+  snd/m112.mp3 (Mercedes-Benz E 320): "MEC Design Mercedes R230 SL350 Exhaust", author MEC DESIGN, YouTube; idle from the BMW recording above
+All other sounds (tyres, wind, rain, horns, sirens) are synthesised in js/audio.js.
 
 ----------------------------------------------------------------------
 Overpass font (bundled in the Android app)

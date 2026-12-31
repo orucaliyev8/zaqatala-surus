@@ -4,7 +4,7 @@
   const W = World, L = Tex.L, WHITE = [1, 1, 1], CON = [.74, .72, .68], SL = .42;
   const PAINT = [[1.02, .82, .80], [1, .96, .86], [1.02, 1.01, .97], [.82, .92, .97], [.98, .90, .68], [.88, .96, .84], [.96, .95, .92], [1, .88, .74], [1.02, 1, .94]]; // çəhrayı suvaq (foto), krem, ağ, mavi, sarı, yaşılımtıl …
   const GATE = [[.20, .34, .28], [.16, .28, .42], [.36, .17, .12], [.52, .53, .52], [.30, .22, .15], [.62, .62, .58], [.12, .22, .18]], SHEET = [[1, 1, 1], [1, 1, 1], [1, 1, 1], [.42, .62, .48], [.62, .30, .22], [.40, .56, .72], [.80, .74, .62]];
-  W.isV = b => b.i >= Z.nB && !b.sg && !b.y && (b.t < 2 || b.t === 4 && b.a < 260);
+  const tmR = {}; W.isV = b => !b.sg && !b.y && (!Z.isT(b) ? b.t < 2 || b.t === 4 && b.a < 260 : b.t < 2 && b.f < 3 && b.a < 420);
   // çoxbucaqlı izi düzbucaqlı hissələrə bölür: əsas ev + qanadlar; hər hissə {x,z,ux,uz,a,b}, a ≥ b
   W.rects = function (b) {
     if (b.rc) return b.rc; const o = b.o, F = (i0, i1, k0, k1) => { const i = (i0 + i1) / 2, k = (k0 + k1) / 2, a = (i1 - i0) / 2, c = (k1 - k0) / 2, x = o.x + o.ux * i - o.uz * k, z = o.z + o.uz * i + o.ux * k; return a >= c ? { x, z, ux: o.ux, uz: o.uz, a, b: c } : { x, z, ux: -o.uz, uz: o.ux, a: c, b: a }; };
@@ -44,7 +44,7 @@
   const seat = (o) => { let lo = 1e9, hi = -1e9, av = 0; for (const [i, k] of [[-o.a, -o.b], [o.a, -o.b], [o.a, o.b], [-o.a, o.b]]) { const p = P(o, 1, i, k), h = Z.terr(...p); lo = Math.min(lo, h); hi = Math.max(hi, h); av += h / 4; } return [lo - .3, Math.min(hi, av + .5, lo + 1.6) + .05]; };
 
   W.vhouse = function (g, b) {
-    const r = rng(b.i * 31 + 7), R = W.rects(b), fl = Z.yv ? Z.yv(b.i - Z.nB) : 0, big = Math.max(...R.map(o => o.a * o.b * 4)); if (b.a < 42 || R[0].b < 2.2) return shed(g, b, R[0], r, fl);
+    const r = rng(b.i * 31 + 7), R = W.rects(b), fl = Z.yf(b), big = Math.max(...R.map(o => o.a * o.b * 4)); if (b.a < 42 || R[0].b < 2.2) return shed(g, b, R[0], r, fl);
     const barn = b.a < 78 && r() < .55, m0 = r(), mt = barn ? m0 < .5 ? 2 : m0 < .75 ? 4 : 5 : b.red > 1.32 && b.old ? m0 < .5 ? 4 : 1 : m0 < .27 ? 2 : m0 < .56 ? 0 : m0 < .74 ? 1 : m0 < .87 ? 3 : 4; g.seed = 200 + mt * 100 + b.i % 97; // 0 suvaq 1 köhnə suvaq 2 kubik 3 kərpic 4 çay daşı 5 beton blok
     const wc = mt < 2 ? PAINT[(r() * PAINT.length) | 0] : mt === 2 ? [1, .97, .92] : mt === 5 ? [.8, .78, .75] : [.98, .95, .9], [rl, rc] = roofOf(b, r), f = barn ? 1 : Math.min(2, b.f), ph = barn ? .15 : [.3, .5, .75, 1.05][fl >> 1 & 3], s = fl & 1 ? -1 : 1, hip = r() < .62, pit = .34 + r() * .16, gw = r() < .5 ? L.planks : r() < .5 ? L.corr : L.plain;
     let y0 = -1e9, lo = 1e9; for (const o of R) { const q = seat(o); y0 = Math.max(y0, q[1]); lo = Math.min(lo, q[0]); } y0 += ph; const top = y0 + 2.85 * f + (barn ? -.25 : 0), sd = g.seed; if (!barn) b.hv = { o: R[0], s, y0, lo, top, f };
@@ -100,7 +100,8 @@
   // ---------- hasarlar. Yazı a→b elədir ki, küçə sol tərəfdə (dz,−dx) qalır
   const lin = (w, a, b) => w.push(...a, ...b);
   function fence(g, C, wires, st, hs, x0, z0, x1, z1) {
-    const l0 = Math.hypot(x1 - x0, z1 - z0); if (l0 < .3) return; const n = Math.max(1, Math.round(l0 / 11)), ux = (x1 - x0) / l0, uz = (z1 - z0) / l0, hk = hash(hs, 3), ox = uz, oz = -ux; g.seed = 1; C.segs.push([x0, z0, x1, z1]); C.fn.push([x0, z0, x1, z1, st, st === 6 ? 1.3 : [1.65, 1.85, 1.85, 1.45, 1.6, 1.7][st] + hash(hs, 7) * .3, hs]);
+    const l0 = Math.hypot(x1 - x0, z1 - z0); if (l0 < .3) return; for (let q = 4; q < l0; q += 5) { const e = Z.road(x0 + (x1 - x0) * q / l0, z0 + (z1 - z0) * q / l0, tmR); if (e.edge < -.8 && e.e && e.e.c < 8) return; } const n = Math.max(1, Math.round(l0 / 11)), ux = (x1 - x0) / l0, uz = (z1 - z0) / l0, hk = hash(hs, 3), ox = uz, oz = -ux; g.seed = 1; C.segs.push([x0, z0, x1, z1]); C.fn.push([x0, z0, x1, z1, st, st > 5 ? 1.3 : [1.65, 1.85, 1.85, 1.45, 1.6, 1.7][st] + hash(hs, 7) * .3, hs]);
+    if (st === 7) { const m = Math.max(1, Math.round(l0 / 2.5)), c = [[.13, .30, .21], [.20, .24, .28], [.66, .68, .68], [.12, .25, .42]][hs & 3], H = 1.55; for (let i = 0; i <= m; i++) { const x = lerp(x0, x1, i / m), z = lerp(z0, z1, i / m); post(g, x, Z.terr(x, z) - .2, z, ux, uz, H + .32, .045, L.white, c); if (!i) continue; const X = lerp(x0, x1, (i - 1) / m), V = lerp(z0, z1, (i - 1) / m), y = Z.terr(x, z), Y = Z.terr(X, V), Q = [[X, Y + .28, V], [x, y + .28, z], [x, y + H, z], [X, Y + H, V]], u = [0, 0, l0 / m / 1.5, 1]; g.q(...Q, u, L.rail, c.map(v => v * 1.6)); g.q(Q[1], Q[0], Q[3], Q[2], u, L.rail, c.map(v => v * 1.6)); } g.seed = 700; const nb = Math.max(1, Math.round(l0 / 10)); for (let i = 0; i < nb; i++) { const a = [lerp(x0, x1, i / nb), lerp(z0, z1, i / nb)], b = [lerp(x0, x1, (i + 1) / nb), lerp(z0, z1, (i + 1) / nb)], y = Math.min(Z.terr(...a), Z.terr(...b)); g.box((a[0] + b[0]) / 2, y - .4, (a[1] + b[1]) / 2, ux, uz, l0 / nb / 2, .66, .11, L.plain, [.80, .78, .74], .4); } return; }
     const lay = [L.plain, L.corr, L.corr, L.planks, L.plain, L.plain][st], col = st === 1 ? [1.05, 1.08, 1.12] : st === 2 ? SHEET[3 + (hk * 4 | 0)] : st === 3 ? WHITE : st === 5 ? PAINT[(hk * 9) | 0] : st === 4 ? [.95, .92, .86] : [.97, .95, .91], h = [1.65, 1.85, 1.85, 1.45, 1.6, 1.7][st] + hash(hs, 7) * .3; if (st === 0) g.seed = 400 + hs % 50; else if (st === 4) g.seed = 600; else if (st === 5) g.seed = 300 + hs % 50;
     if (st === 6) { const m = Math.max(1, Math.round(l0 / 3.2)); let p; for (let i = 0; i <= m; i++) { const x = lerp(x0, x1, i / m), z = lerp(z0, z1, i / m), y = Z.terr(x, z) - .1; post(g, x, y, z, ux, uz, 1.35, .05, L.planks, WHITE); const q = [x, y, z]; if (p) for (const k of [.45, .8, 1.15, 1.35]) lin(wires, [p[0], p[1] + k, p[2]], [q[0], q[1] + k, q[2]]); p = q; } return; }
     for (let i = 0; i < n; i++) {
@@ -131,7 +132,7 @@
   W.vk = { P, wq, hq, post, vroof, seat, wood }; // restoran da bunlardan istifadə edir
 
   // ---------- hissənin həyət işləri (data/s_yard.json)
-  W.yards = function (C, key, g, base, road, wires) {
+  W.yards = function (C, key, g, base, road, wires, under, pool) {
     const D = Z.yard && Z.yard.c[key], [ix, iz] = key.split(',').map(Number), X = Z.X0 + ix * Z.CH, Zz = Z.Z0 + iz * Z.CH; if (D) {
       const f = D.f || [], G = D.g || [], B = D.b || [], V = D.v || []; let x, z;
       for (let i = 0; i < f.length; i += 5) { const s = f[i], st = s & 7, x0 = X + f[i + 1] / 10, z0 = Zz + f[i + 2] / 10, x1 = x0 + f[i + 3] / 10, z1 = z0 + f[i + 4] / 10; fence(g, C, wires, st, s >> 4, x0, z0, x1, z1); if (s & 8) { pipe(g, x0, z0, x1, z1); C.pipes.push([x0, z0, x1, z1]); } }
@@ -139,7 +140,7 @@
       for (let i = 0; i < B.length; i += 6) bed(g, base, X + B[i + 1] / 10, Zz + B[i + 2] / 10, B[i + 3] / 57.3, B[i + 4] / 10, B[i + 5] / 10, B[i]);
       for (let i = 0; i < V.length; i += 4) { x = X + V[i + 1] / 10; z = Zz + V[i + 2] / 10; const a = V[i + 3] / 57.3; if (V[i]) wood(g, x, Z.terr(x, z), z, Math.cos(a), Math.sin(a), 1.5, 1.15, .45); else { vine(g, x, z, Math.cos(a), Math.sin(a), 2.2, 1.5); C.ex.push([x, Z.terr(x, z), z, .92, -a, hash(x | 0, z | 0), 9, 1]); } }
     }
-    if (Z.yard) for (const s of Z.yard.i) { const [kd, bx, , p] = s; if (bx[0] > X + Z.CH || bx[2] < X || bx[1] > Zz + Z.CH || bx[3] < Zz) continue; if (kd === 'q') graves(g, p, bx, X, Zz); else if (kd === 'p') pitch(g, base, s, X, Zz); else if (kd === 't') station(g, C, p, bx, X, Zz); }
+    if (Z.yard) for (const s of Z.yard.i) { const [kd, bx, , p] = s; if (bx[0] > X + Z.CH || bx[2] < X || bx[1] > Zz + Z.CH || bx[3] < Zz) continue; if (s.T) W.sahe(C, s, g, base, under, pool, X, Zz); if (kd === 'q') graves(g, p, bx, X, Zz); else if (kd === 'p' || kd === 'S') pitch(g, base, s, X, Zz); else if (kd === 't') station(g, C, p, bx, X, Zz); }
   };
   const nearE = (p, x, z) => { let d = 1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const ax = p[j], az = p[j + 1], dx = p[i] - ax, dz = p[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
   // qəbiristanlıq (xəritədəki real sərhəd): baş daşları qibləyə görə düzülür
