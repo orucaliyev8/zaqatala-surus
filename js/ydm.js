@@ -218,7 +218,7 @@ const Ydm = {};
   function finish() { if (st.m === 'end') return; st.done = st.l > .05; st.brk = 1; st.m = 'end'; st.t = 0; Snd.pump(0); Snd.nozzle(); X.save(); show(); }
   // bakın ağzı: gövdənin üzünə şüa ilə tapılır; qapaq, tapança və şlanq orada qurulur
   // bak qapağı: arxa oxdan geriyə məsafə və hündürlük (modeldəki qapağın yeri)
-  const FLAP = { traktor: [-1.44, .90], byd: [.427, .895], w210: [.204, .901], vaz07: [.393, .793], prius: [.195, .845], uniz: [.178, 1.049], cerato: [.20, .88], elantra: [.20, .88], klassik: [.34, .80], dagci: [.18, .86], sport: [.24, .82] };
+  const FLAP = { traktor: [-1.44, .90], byd: [.427, .895], w210: [.204, .901], vaz07: [.393, .793], prius: [.195, .845], uniz: [.178, 1.049], cerato: [.20, .88], c30: [.135, .87], elantra: [.20, .88], klassik: [.34, .80], dagci: [.18, .86], sport: [.24, .82] };
   const ray = new THREE.Raycaster(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(); let rig = null;
   function plug() {
     unplug(); const car = X.car, s = st.s, p = st.p, cy = Math.cos(car.yaw), sy = Math.sin(car.yaw), W0 = (x, y, z) => V1.set(car.x + cy * x + sy * z, y, car.z - sy * x + cy * z), [pa, pb] = w(s, p.a, p.b), side = (pa - car.x) * cy - (pb - car.z) * sy > 0 ? 1 : -1, gy = Z.base(car.x, car.z), [fz, fy] = FLAP[car.id] || [.12, .88], rz = car.s.wb - car.s.fa + fz; // maşının önü −z

@@ -42,6 +42,15 @@ const Dash = {};
     x.fillStyle = '#120506'; x.beginPath(); x.roundRect(W * .392, H * .17, W * .216, H * .68, 10); x.fill(); x.strokeStyle = '#4a1416'; x.lineWidth = 2; x.stroke(); const m = W / 2; tx(x, st.g === 'D' ? 'D' + st.gn : st.g, m, H * .31, F(800, 62), '#ff5a4a'); tx(x, 'Orta sərfiyyat', m, H * .47, F(600, 20), '#e9a19a'); tx(x, st.use + ' l/100 km', m, H * .55, F(700, 25), '#ff7a6a'); tx(x, st.temp + '°C', m, H * .665, F(600, 23), '#e9c4c0'); tx(x, st.km + ' km', m, H * .77, F(700, 24), '#ff8a7a');
     arrow(x, m - 66, H * .085, -1, st.bl, .9); arrow(x, m + 66, H * .085, 1, st.br, .9); lamps(x, m - 60, H * .93, st, .85, 40);
   };
+  // Voleex C30: xrom halqalı iki qara siferblat, arada ağ-mavi ekran
+  Dash.c30 = (x, W, H, st) => {
+    start(x, W, H, '#050506'); const r = H * .485, cy = H * .52, w = '#f3f5f6', rd = '#ff3b26', ch = '#c3c8cc', f = '#101215';
+    dial(x, { cx: W * .20, cy, r, max: 8, val: st.rpm / 1000, st: 1, sub: 5, a0: 2.36, a1: 6.75, red: 6.3, lab: 'x1000 r/min', ly: -.30, rim: ch, rw: .05, face: f, needle: rd, ink: w, nr: .66, fs: .165 });
+    dial(x, { cx: W * .80, cy, r, max: 220, val: st.v, st: 20, sub: 2, a0: 2.36, a1: 7.07, lab: 'km/h', ly: -.30, rim: ch, rw: .05, face: f, needle: rd, ink: w, nr: .68, fs: .130 });
+    const m = W / 2, b = '#7fc4ff'; x.fillStyle = '#071019'; x.beginPath(); x.roundRect(W * .396, H * .19, W * .208, H * .66, 8); x.fill(); x.strokeStyle = '#3a4650'; x.lineWidth = 2; x.stroke(); tx(x, st.gn > 0 ? st.gn : st.g, m, H * .315, F(800, 58), '#eaf5ff'); tx(x, st.clock, m, H * .445, F(700, 28), b); x.fillStyle = 'rgba(127,196,255,.28)'; x.fillRect(W * .413, H * .505, W * .174, 2); tx(x, st.use + ' l/100 km', m, H * .565, F(600, 22), b); tx(x, st.km + ' km', m, H * .645, F(700, 24), '#eaf5ff');
+    [['F', st.fuel, st.fuel < .12 ? '#ffb020' : b, 'E'], ['H', .5, b, 'C']].forEach(([a, q, c, z], i) => { const Y = H * (.725 + i * .070); tx(x, z, W * .413, Y, F(700, 17), '#cfe4f4'); tx(x, a, W * .587, Y, F(700, 17), '#cfe4f4'); for (let k = 0; k < 8; k++) { x.fillStyle = q * 8 > k + .4 ? c : 'rgba(127,196,255,.14)'; x.fillRect(W * .424 + k * W * .0193, Y - 7, W * .0155, 14); } });
+    arrow(x, m - 66, H * .095, -1, st.bl, .9); arrow(x, m + 66, H * .095, 1, st.br, .9); lamps(x, m - 60, H * .93, st, .85, 40);
+  };
   Dash.w210 = (x, W, H, st) => {
     start(x, W, H, '#08090a'); const w = '#f0eee6', nd = '#ff5a1e', cy = H * .56, r = H * .43; const b = { face: '#101113', face2: '#08090a', ink: w, needle: nd, fw: 600 };
     dial(x, { ...b, cx: W * .5, cy: H * .50, r: H * .485, max: 260, val: st.v, st: 20, sub: 2, a0: 2.36, a1: 7.07, nr: .69, fs: .125, tr: .95, tl: .12, lab: 'km/h', ly: -.26, ls: .10, rim: '#2a2c2f', rw: .02 }); x.fillStyle = '#1c1f17'; x.beginPath(); x.roundRect(W * .5 - 66, H * .705, 132, 62, 5); x.fill(); tx(x, st.km, W * .5, H * .755, F(700, 26), '#ffb15a'); tx(x, st.temp + '°C   ' + (st.g === 'D' ? st.gn : st.g), W * .5, H * .84, F(700, 25), '#ffb15a');
@@ -80,7 +89,7 @@ const Dash = {};
   };
   // orta ekran: hər maşının öz üslubunda. map(x,X,Y,w,h) canlı xəritə çəkir
   const SK = {
-    uniz: { bar: '#e9eff3', ink: '#1f2c37', dim: 'rgba(31,44,55,.62)', acc: '#3a6ee8', name: 'CHANGAN' }, elantra: { bar: '#0d1a28', ink: '#eaf3fa', dim: 'rgba(214,230,242,.66)', acc: '#2f9be0', name: 'HYUNDAI' }, cerato: { bar: '#1a0c0e', ink: '#fbeeee', dim: 'rgba(250,220,218,.66)', acc: '#d8392f', name: 'KIA' }, prius: { bar: '#16283f', ink: '#f2f6fa', dim: 'rgba(214,230,242,.70)', acc: '#e0a52c', name: 'Entune' }, bmw: { bar: '#0a0b0d', ink: '#f0f2f4', dim: 'rgba(224,230,236,.62)', acc: '#e2661f', name: 'Naviqasiya' },
+    uniz: { bar: '#e9eff3', ink: '#1f2c37', dim: 'rgba(31,44,55,.62)', acc: '#3a6ee8', name: 'CHANGAN' }, elantra: { bar: '#0d1a28', ink: '#eaf3fa', dim: 'rgba(214,230,242,.66)', acc: '#2f9be0', name: 'HYUNDAI' }, cerato: { bar: '#1a0c0e', ink: '#fbeeee', dim: 'rgba(250,220,218,.66)', acc: '#d8392f', name: 'KIA' }, c30: { bar: '#0b121b', ink: '#eef5fb', dim: 'rgba(206,224,238,.66)', acc: '#2f86d8', name: 'GREAT WALL' }, prius: { bar: '#16283f', ink: '#f2f6fa', dim: 'rgba(214,230,242,.70)', acc: '#e0a52c', name: 'Entune' }, bmw: { bar: '#0a0b0d', ink: '#f0f2f4', dim: 'rgba(224,230,236,.62)', acc: '#e2661f', name: 'Naviqasiya' },
   };
   // Zoomlion RK704: ortada dövrölçən və maye kristal ekran, solda yanacaq, sağda su istiliyi, altda xəbərdarlıq lampaları
   Dash.traktor = (x, W, H, st) => {
