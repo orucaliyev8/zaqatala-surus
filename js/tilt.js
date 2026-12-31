@@ -1,10 +1,12 @@
 // Telefonu əyməklə sükan. Ağırlıq istiqamətindən ekranın sağa-sola meyli (dərəcə, sağ müsbət) hesablanır:
 // telefonu şaquli, yatıq, üfüqi və ya uzununa tutmağın fərqi yoxdur.
 // on: sensor işləyir; off: sensor yoxdur və ya icazə verilməyib (onda ekranda iki ox çıxır)
-const Tilt = { on: false, off: false, deg: 0, zero: 0, max: { soft: 42, mid: 30, sharp: 20 } };
+const Tilt = { mode: 'tilt', on: false, off: false, deg: 0, zero: 0, max: { soft: 42, mid: 30, sharp: 20 } };
 {
   const T = Tilt, O = self.DeviceOrientationEvent, M = self.DeviceMotionEvent, rad = Math.PI / 180, lim = (v, a, b) => Math.min(b, Math.max(a, v)); let heard = false, waiting = null;
-  const mark = () => { document.body.classList.toggle('arrows', !T.on && T.off); document.body.classList.toggle('tilt', T.on); };
+  // mode: sükan necə idarə olunur – tilt (telefonu əymək), btn (iki ox düyməsi), rol (ekrandakı rol)
+  const mark = () => { const c = document.body.classList, t = T.mode === 'tilt'; c.toggle('arrows', !t || !T.on && T.off); c.toggle('rol', T.mode === 'rol'); c.toggle('tilt', t && T.on); };
+  T.set = m => { T.mode = m; mark(); };
   T.lean = (beta, gamma, ang) => { // cihazın "yuxarı" vektoru, sonra ekranın sağ oxuna proyeksiyası
     const c = Math.cos(beta * rad), ux = -c * Math.sin(gamma * rad), uy = Math.sin(beta * rad);
     if (ang % 180 === 0 && Math.abs(ux) > .6 && innerWidth > innerHeight * 1.2) ang = ux > 0 ? 90 : 270; // brauzer dönmə bucağını gizlədəndə
