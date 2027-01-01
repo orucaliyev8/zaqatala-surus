@@ -123,7 +123,12 @@ background noise reduced, equalised and made into seamless loops. No endorsement
     author kyles, Creative Commons 0 (public domain), https://freesound.org/people/kyles/sounds/637916/. Changes: idle cut to a
     seamless loop and equalised; the higher engine speeds are built from single combustion pulses of the same recording in the
     truck's own firing order. This is not a recording of an Actros.
-All other sounds (tyres, wind, rain, horns, sirens) are synthesised in js/audio.js.
+  snd/st_b.mp3 (starter and first firing, petrol cars): freesound.org sound 50898, author RutgerMuller, Creative Commons 0 (public
+    domain), https://freesound.org/s/50898/. Changes: the cranking extended with its own turns, cut, faded
+  snd/st_d.mp3 (starter, first firing and shut-down, tractor and truck): freesound.org sound 500193, author chlund, Creative Commons 0
+    (public domain), https://freesound.org/s/500193/. Changes: the cranking extended with its own turns, cut, faded
+    Both are recordings of other cars, not of the makes in the game.
+All other sounds (tyres, wind, rain, horns, sirens, gear lever, grinding gears) are synthesised in js/audio.js.
 
 ----------------------------------------------------------------------
 Overpass font (bundled in the Android app)

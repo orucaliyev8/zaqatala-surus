@@ -32,17 +32,20 @@ const SURF = [ // [tutma, sürüşmə bucağı əmsalı, müqavimət, kələ-kö
   { mu: .95, sl: 1, rr: .014, b: .006, n: 'Səki' }, { mu: .5, sl: 1.8, rr: .06, b: .024, n: 'Ot' }, { mu: .48, sl: 2.2, rr: .1, b: .05, n: 'Çay daşı' },
   { mu: .56, sl: 2, rr: .085, b: .032, n: 'Şum' }];
 
+// eyni maşının mexanika qutusu: 4 və 8 pilləli avtomatların nisbətləri muftalı quruluşa uyğun deyil
+const MT = { crv: { gears: [3.5, 1.956, 1.344, 1.071, .812], rev: 3.46, fin: 4.36 }, sport: { gears: [4.11, 2.315, 1.542, 1.179, 1, .846], rev: 3.73, fin: 3.42 }, bmw: { gears: [3.683, 2.062, 1.313, 1, .809, .677], rev: 3.35, fin: 3.91 } };
+
 class CarPhys {
-  constructor(id) {
-    const s = this.s = CARS[id]; this.id = id; const ra = s.wb - s.fa, hx = s.tr / 2; this.wx = [-hx, hx, -hx, hx]; this.wf = [s.fa, s.fa, -ra, -ra]; // LF RF LR RR
+  constructor(id, mex) {
+    const s = this.s = mex && MT[id] ? Object.assign({}, CARS[id], MT[id]) : CARS[id]; this.id = id; const ra = s.wb - s.fa, hx = s.tr / 2; this.wx = [-hx, hx, -hx, hx]; this.wf = [s.fa, s.fa, -ra, -ra]; // LF RF LR RR
     const Nf = s.m * 9.81 * ra / s.wb / 2, Nr = s.m * 9.81 * s.fa / s.wb / 2; this.N0 = [Nf, Nf, Nr, Nr];
     this.Iz = s.m * (s.L * s.L + s.W * s.W) / 12 * 1.05; this.Ip = s.m * (s.L * s.L + s.H * s.H) / 12 * .8; this.Ir = s.m * (s.W * s.W + s.H * s.H) / 12;
     this.driven = s.drive === 'awd' ? [1, 1, 1, 1] : s.drive === 'fwd' ? [1, 1, 0, 0] : [0, 0, 1, 1]; this.nd = this.driven.reduce((a, b) => a + b);
-    this.wIe = s.ev ? .045 : .13 + s.hp * .0002; this.soc = .62; this.ice = 0; this.iceT = 0; this.gnd = [{}, {}, {}, {}]; this.flat = [0, 0, 0, 0]; this.reset(0, 0, 0);
+    this.wIe = s.ev ? .045 : .13 + s.hp * .0002; this.Je = s.ds ? .55 : this.wIe; this.cv = this.sd = 0; this.soc = .62; this.ice = 0; this.iceT = 0; this.gnd = [{}, {}, {}, {}]; this.flat = [0, 0, 0, 0]; this.tm = Math.max(...s.tq.map(q => q[1])); this.eng = this.ign = 1; this.cT = this.fl = this.cr = 0; this.lk = true; this.reset(0, 0, 0);
   }
   reset(x, z, yaw) {
     this.x = x; this.z = z; this.yaw = yaw; this.y = Z.ground(x, z, {}).h + this.s.hcg; this.vx = this.vy = this.vz = this.r = 0; this.pitch = Math.atan(-(G.dx * Math.sin(yaw) + G.dz * Math.cos(yaw))); this.roll = 0; this.pr = this.rr = 0;
-    this.w = [0, 0, 0, 0]; this.rot = [0, 0, 0, 0]; this.N = this.N0.slice(); this.cp = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.gear = this.s.g0 || 1; this.rpm = this.s.idle || 850; this.steer = 0; this.shiftT = 0; this.lastShift = 0; this.f = 0; this.lat = 0; this.ax = this.ay = 0; this.thr = 0; this.hit = 0; this.load = 0; this.limT = 0; this.t = 0; if (this.tow) Tir.align(this);
+    this.w = [0, 0, 0, 0]; this.rot = [0, 0, 0, 0]; this.N = this.N0.slice(); this.cp = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.gear = !this.sel || this.sel === 'D' ? this.s.g0 || 1 : this.sel === 'R' ? -1 : 0; this.rpm = this.eng ? this.s.idle || 850 : 0; this.lk = false; this.steer = 0; this.shiftT = 0; this.lastShift = 0; this.f = 0; this.lat = 0; this.ax = this.ay = 0; this.thr = 0; this.hit = 0; this.load = 0; this.limT = 0; this.t = 0; if (this.tow) Tir.align(this);
   }
   torque(rpm) { const t = this.s.tq; if (rpm <= t[0][0]) return t[0][1] * clamp(rpm / t[0][0], 0, 1); for (let i = 1; i < t.length; i++) if (rpm < t[i][0]) return lerp(t[i - 1][1], t[i][1], (rpm - t[i - 1][0]) / (t[i][0] - t[i - 1][0])); return 0; }
   // hibrid: motorun dövrü təkərə bağlıdır; benzin mühərriki güclü qazda, yüksək sürətdə və ya batareya boşalanda işə düşür
@@ -50,6 +53,8 @@ class CarPhys {
     const s = this.s; this.rpm += (Math.abs(wr) - this.rpm) * Math.min(1, dt * 30); const kw = on ? this.torque(this.rpm) * thr * this.rpm / 9549 : 0, v = Math.abs(this.f); this.iceT -= dt; const want = fuel !== 0 && (this.soc < .22 || kw > 72 || v > 21); if (want) this.iceT = 4;
     const run = fuel !== 0 && this.iceT > 0, pi = run ? clamp(kw * .75 + (this.soc < .45 ? 14 : 4), 8, 81) : 0; this.ice += ((run ? 1250 + pi * 44 : 0) - this.ice) * Math.min(1, dt * 2.6); this.kw = kw; this.lh = run ? pi * .27 : 0; const rg = on && thr < .05 ? s.regen * clamp(this.rpm / 1200, 0, 1) * this.rpm / 9549 * .8 : 0; this.rg = rg; this.soc = clamp(this.soc + (pi * .93 + rg - kw / .92 - .35) * dt / 3600 / s.bat, .08, 1);
   }
+  // mexanika ↔ avtomat: nisbətlər dəyişir
+  box(mex) { this.s = mex && MT[this.id] ? Object.assign({}, CARS[this.id], MT[this.id]) : CARS[this.id]; }
   shift(d) { const g = clamp(this.gear + d, -1, this.s.gears.length); if (g !== this.gear) { this.gear = g; this.shiftT = this.s.trk ? .45 : this.s.tir ? .42 : .22; this.lastShift = this.t; this.shifted = true; } }
   // tırın 12 pilləli qutusu: yükə görə başlanğıc pilləsi, yüngül gedişdə pillə ötürür
   autoTir(wr, thr) {
@@ -57,7 +62,26 @@ class CarPhys {
     if (wr > up && this.gear < G_.length && (this.ax > .03 || thr < .3 || wr > s.red - 60)) { let g = this.gear + 1; while (g < G_.length && g < this.gear + 3 && wr * G_[g] / G_[this.gear - 1] > lerp(960, 1180, thr) + M * 3) g++; this.shift(g - this.gear); }
     else if (wr < dn && this.gear > lo) { let g = this.gear - 1; while (g > lo && g > this.gear - 3 && wr * G_[g - 1] / G_[this.gear - 1] < lerp(960, 1120, thr)) g--; this.shift(g - this.gear); }
   }
-  // inp: thr brk hb steer(-1 sağ..1 sol) manual assist
+  // xod: starter basılanda mühərrik alışana qədər fırladır; muftası buraxılmış ötürmədə alışmır, maşını dartır
+  starter(dt, inp) {
+    const s = this.s, idle = s.idle || 820; this.cr = 0; if (this.eng) { if (inp.fuel === 0 && !s.ev) { this.eng = 0; this.died = 'yanacaq'; } return; }
+    if (!inp.st || !this.ign) { this.cT = 0; if (inp.man && this.ign && this.lk && this.gear && inp.fuel !== 0 && this.rpm > idle * .8) { this.eng = 1; this.fl = 0; } return; }
+    this.cT += dt; if (s.ev) { if (this.cT > .32) { this.eng = 1; this.cT = 0; } return; }
+    this.cr = 1; const bad = this.gear && !(inp.man && inp.clu > .6); if (inp.fuel !== 0 && !bad && this.cT > (s.ds ? .88 : this.id === 'vaz07' || this.id === 'klassik' || this.id === 'dagci' ? 1.05 : .78)) { this.eng = 1; this.cr = this.cT = 0; this.fl = 1.5; this.rpm = Math.max(this.rpm, idle * .75); this.lit = 1; }
+  }
+  // mufta: mühərrik öz kütləsi ilə fırlanır, disk sürüşəndə momenti basma gücü qədərdir, sürətlər bərabərləşəndə tutur. clu: pedal, 1 – tam basılı
+  mufta(dt, inp, thr, G_, wr, dam) {
+    this.cv += (inp.clu - this.cv) * Math.min(1, dt / .12); if (this.cv < inp.clu) this.cv = inp.clu; this.sd = this.cv - inp.clu > .38 && inp.clu < .5 ? .5 : Math.max(0, this.sd - dt); // sd: pedal birdən buraxılıb, mühərrik zərbədən sönür
+    const s = this.s, W = 9.5493, idle = s.idle || 820, J = this.Je, e = clamp((.78 - inp.clu) / .62, 0, 1), cap = G_ ? this.tm * 2.1 * Math.pow(e, 1.9) : 0; let w = this.rpm, Td = 0, th = 0;
+    const fr = 7 * (s.ds ? 2.6 : 1) + s.tq[3][1] * (.17 * Math.max(w, 0) / s.red + (this.eng ? 0 : .12)); let Te;
+    if (this.eng) { this.fl = Math.max(0, this.fl - dt); const gv = clamp((idle * (1.02 + .55 * Math.min(1, this.fl)) - w) / (idle * .2), 0, 1) * (inp.assist ? 1 : .55); if (w > s.red) this.limT = .05; if (this.limT > 0) { this.limT -= dt; thr = 0; } th = Math.max(1 - Math.pow(1 - thr, lerp(4, 1, clamp(w / (s.red * .55), 0, 1))), gv); const t0 = s.tq[0]; Te = ((w < t0[0] ? t0[1] * Math.sqrt(clamp((w - 150) / (t0[0] - 150), 0, 1)) : this.torque(w)) + fr) * th * dam - fr; }
+    else Te = (this.cr ? clamp((s.ds ? 190 : 235) * (1 + .22 * Math.sin(this.cT * 46)) - w, 0, 60) * (s.ds ? 7 : 2.2) : 0) - fr * Math.tanh(w / 25);
+    if (!G_ || cap < .5) { this.lk = false; w += Te / J * dt * W; }
+    else { if (this.lk && Math.abs(Te) > cap) this.lk = false; if (this.lk) { w = wr; Td = Te * G_; } else { const d = w - wr, T = cap * Math.sign(d), n = w + (Te - T) / J * dt * W; if ((n - wr) * d <= 0 && Math.abs(Te) < cap) { Td = T * G_ * clamp(Math.abs(d) / (Math.abs(w - n) + 1e-6), 0, 1); w = wr; this.lk = true; } else { w = n; Td = T * G_; } } }
+    if (this.eng && w < idle * (this.sd > 0 ? .70 : s.ds ? .62 : .57 - .13 * Math.min(1, thr * 5))) { this.eng = 0; this.cT = 0; this.died = this.brkd || Math.abs(this.f) < 2.4 ? inp.brk > .1 ? 'əyləc' : 'mufta' : 'ötürmə'; } // döndərə bilmədi: söndü
+    if (!this.eng && !this.cr && Math.abs(w) < 8 && !G_) w = 0; this.rpm = clamp(w, 0, s.red * 1.45); this.slipc = G_ && !this.lk ? e : 0; this.load = this.eng ? th : 0; return Td;
+  }
+  // inp: thr brk hb steer(-1 sağ..1 sol) manual assist; man: mexanika muftalı, clu: mufta pedalı, st: starter
   step(dt, inp) {
     const s = this.s, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), Fx = -sy, Fz = -cy, Rx = cy, Rz = -sy; this.t += dt;
     const vf = this.vx * Fx + this.vz * Fz, vr = this.vx * Rx + this.vz * Rz, av = Math.abs(vf); this.f = vf; this.lat = vr;
@@ -65,21 +89,23 @@ class CarPhys {
     const mu = s.mu * SURF[this.gnd[0].surf || 0].mu * (Sky.grip || 1), peak = (.15 + (inp.assist ? 0 : .06)) * (SURF[this.gnd[0].surf || 0].sl), tq = s.tir && inp.assist && vf > 0; let maxD = Math.min(s.lock * Math.PI / 180, Math.atan(s.wb * (tq ? Math.min(mu * 9.8, this.tow ? 3.3 : 4.2) : mu * 9.81 * 1.05) / Math.max(vf * vf, 1)) + (tq ? .04 : peak));
     if (tq && this.tow) { const b = wrapPi(this.yaw - this.tow.yaw), k = sstep(.75, 1.2, b * Math.sign(inp.steer || 1)); if (k > 0) maxD = lerp(maxD, Math.min(maxD, Math.atan(s.wb * Math.sin(Math.min(Math.abs(b), 1.35)) / 8.1)), k); } // qoşqu 70°-dən artıq qatlanmasın
     let tgt = inp.steer * maxD; if (vf > 6) { const beta = Math.atan2(-vr, vf); if (Math.abs(beta) > .06) tgt = clamp(tgt + beta * (inp.assist ? .75 : .35), -s.lock * .0175, s.lock * .0175); }
-    const rate = (inp.steer ? 2.6 : 3.4) * (1 - .45 * clamp(av / 40, 0, 1)); this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
+    this.starter(dt, inp); const rate = (this.eng ? 1 : .55) * (inp.steer ? 2.6 : 3.4) * (1 - .45 * clamp(av / 40, 0, 1)); this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
     // ötürmə
     const G_ = this.gear > 0 ? s.gears[this.gear - 1] * s.fin : this.gear < 0 ? -s.rev * s.fin : 0; let ww = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) ww += this.w[i] / this.nd; if (this.shiftT > 0) this.shiftT -= dt;
-    let thr = inp.thr; if (vf * 3.6 > s.top) thr = 0; const inGear = G_ && this.shiftT <= 0, wr = ww * G_ * 9.5493, dam = 1 - .45 * clamp((this.damage || 0) / 100, 0, 1); let Td = 0; if (inp.tc && (vf > 0 || s.tir && this.gear > 0)) { let k = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) k = Math.max(k, this.kap?.[i] || 0); const k0 = this.plow && this.plow.b > 0 ? .42 : s.tir && this.gnd[2].surf ? .24 : .14; if (k > k0) thr *= clamp(1 - (k - k0) * 7, .12, 1); }
+    let thr = this.eng ? inp.thr : 0; if (vf * 3.6 > s.top) thr = 0; const man = inp.man && !s.ev; let inGear = G_ && this.shiftT <= 0 && (this.eng || s.ev && inp.fuel !== 0), wr = ww * G_ * 9.5493, dam = 1 - .45 * clamp((this.damage || 0) / 100, 0, 1); let Td = 0; if (inp.tc && (vf > 0 || s.tir && this.gear > 0)) { let k = 0; for (let i = 0; i < 4; i++) if (this.driven[i]) k = Math.max(k, this.kap?.[i] || 0); const k0 = this.plow && this.plow.b > 0 ? .42 : s.tir && this.gnd[2].surf ? .24 : .14; if (k > k0) thr *= clamp(1 - (k - k0) * 7, .12, 1); }
     if (this.plow && this.plow.b > 0 && G_ > 0 && thr > .05) thr *= clamp((1000 + 1450 * inp.thr - wr) / 220, 0, 1) / inp.thr; // dizelin tənzimləyicisi: pedal dövriyyəni təyin edir
-    if (inp.fuel === 0) thr = 0; const idle = s.idle || 820, off = inp.fuel === 0 && av < 1 && !s.ev ? this.rpm * (1 - Math.min(1, dt * 3)) : -1; // yanacaqsız dayanan mühərrik sönür
-    if (s.ev) this.hybrid(dt, inGear, thr, G_ ? wr : ww * s.fin * 9.5493, inp.fuel);
+    if (inp.fuel === 0) thr = 0; const idle = s.idle || 820;
+    if (s.ev) this.hybrid(dt, inGear, thr, G_ ? wr : ww * s.fin * 9.5493, this.eng ? inp.fuel : 0);
     if (inGear && s.ev) { if (wr > s.red) thr = 0; Td = this.torque(Math.abs(wr)) * thr * dam * G_; if (thr < .05) Td -= s.regen * clamp(wr / 1200, -1, 1) * G_; }
     else if (s.ev) Td = 0;
+    else if (man) { Td = this.mufta(dt, inp, this.shiftT > 0 ? 0 : thr, G_, wr, dam); inGear = G_ && this.lk; }
+    else if (!this.eng) this.rpm = this.cr ? (s.ds ? 190 : 235) * (1 + .22 * Math.sin(this.cT * 46)) : this.rpm * (1 - Math.min(1, dt * 4.5));
     else if (inGear) {
       const launch = Math.max(idle, thr > .05 ? s.trk ? 1050 + 850 * thr : s.tir ? 720 + 520 * thr : 1150 + 1500 * thr : idle);
-      if (wr < launch) { this.rpm += (Math.max(launch, wr) - this.rpm) * Math.min(1, dt * 9); Td = this.torque(this.rpm) * thr * dam * G_; if (wr > idle && thr < .05) Td = -10 * G_ * .5; else if (thr < .05 && !inp.brk && !inp.hb && inp.auto && av < 1.6) Td = 0; }
+      if (wr < launch) { this.rpm += (Math.max(launch, wr) - this.rpm) * Math.min(1, dt * 9); Td = this.torque(this.rpm) * thr * dam * G_; if (wr > idle && thr < .05) Td = -10 * G_ * .5; else if (thr < .05 && inp.creep && !inp.brk && !inp.hb) Td = this.tm * (s.tir ? .55 : .26) * clamp(1 - wr / (idle * .85), 0, 1) * G_; else if (thr < .05 && !inp.brk && !inp.hb && inp.auto && av < 1.6) Td = 0; }
       else { this.rpm += (wr - this.rpm) * Math.min(1, dt * 30); if (this.rpm > s.red) this.limT = .05; if (this.limT > 0) { this.limT -= dt; thr = 0; } const fr = 7 + s.tq[3][1] * .17 * (this.rpm / s.red); Td = ((this.torque(this.rpm) + fr) * thr * dam - fr) * G_; }
     } else { const t = this.shiftT > 0 ? wr : idle + thr * (s.red - idle); this.rpm += ((G_ ? Math.max(idle, wr) : Math.max(idle, t)) - this.rpm) * Math.min(1, dt * (G_ ? 14 : 5)); }
-    if (off >= 0) this.rpm = off; this.rpm = clamp(this.rpm, s.ev || inp.fuel === 0 && av < 1 ? 0 : Math.min(600, idle), s.red + 150); this.thr = thr; this.load = inGear ? thr : thr * .3;
+    if (!man) { if (this.fl > 0 && this.eng && !s.ev) { this.fl = Math.max(0, this.fl - dt); if (!inGear || thr < .05) this.rpm += (idle * (1 + .6 * Math.min(1, this.fl)) - this.rpm) * Math.min(1, dt * 9); } this.rpm = clamp(this.rpm, s.ev || !this.eng ? 0 : Math.min(600, idle), s.red + 150); this.load = inGear ? thr : thr * .3; } this.thr = thr;
     // qutu
     if (inp.auto && this.shiftT <= 0 && this.t - this.lastShift > .45) {
       if (s.tir && this.gear > 0) this.autoTir(Math.min(wr, av / s.R * G_ * 9.5493 + 90), this.gt = (this.gt || 0) + (inp.thr - (this.gt || 0)) * Math.min(1, dt * 3)); else if (this.gear > 0) { const kt = this.plow && this.plow.on, lo = kt ? 6 : s.g0 || 1, hi = kt ? 6 : s.gears.length, up = lerp(s.trk ? 1650 : 2500, s.red * (s.trk ? .90 : .955), clamp(thr * 1.1, 0, 1)), dn = lerp(s.trk ? 1000 : 1250, s.red * (s.trk ? .56 : .44), thr * thr); if (this.gear > hi || kt && this.gear < lo) { this.gear = hi; this.shiftT = .35; this.lastShift = this.t; this.shifted = true; } else if (wr > up && this.gear < hi && (!s.trk || this.ax > .12) && !(this.kap && Math.max(...this.kap) > .35 && vf < 9)) this.shift(1); else if (wr < dn && this.gear > lo) { const nr = wr * s.gears[this.gear - 2] / s.gears[this.gear - 1]; if (nr < up * .92) this.shift(-1); } }
@@ -97,8 +123,8 @@ class CarPhys {
     for (let i = 0; i < 4; i++) {
       const lx = this.wx[i], lf = this.wf[i], g = this.gnd[i], sf = SURF[g.surf], d = i < 2 ? this.steer + (this.toe || 0) : 0, cd = Math.cos(d), sd = Math.sin(d), a = vf + this.r * lx, b = vr - this.r * lf, u = a * cd - b * sd, w = b * cd + a * sd, N = this.N[i], off = s.off && g.surf ? this.plow && this.plow.b > 0 ? 1.45 : 1.22 : 1, fl = this.flat[i], m0 = s.mu * sf.mu * off * (fl ? Teker.grip(fl) : 1) * (Sky.snow ? g.surf ? this.plow && this.plow.b > 0 ? .88 : .74 : .62 : Sky.wet ? g.surf ? .85 : .74 : 1) * (1 - .1 * (N / this.N0[i] - 1)), den = Math.max(Math.abs(u), 2.2), kp = .11 * sf.sl, ap = .14 * sf.sl * (1 + .9 * Math.min(fl, 1));
       const k = (this.w[i] * s.R - u) / den, ta = w / den, sx = k / kp, sa = ta / ap, S = Math.hypot(sx, sa) || 1e-6, mg = Math.max(.1, m0) * N, F = mg * Math.sin(1.42 * Math.atan(2 * S)), fx = F * sx / S, fy = -F * sa / S; kap[i] = k; this.slip[i] = Math.abs(u) + Math.abs(w) + Math.abs(this.w[i]) * s.R > 1.2 ? clamp((S - .85) / 1.3, 0, 1) * clamp(N / this.N0[i], 0, 1.3) : 0;
-      let Tb = inp.brk * s.brk * (i < 2 ? .66 : .34) * (i < 2 ? 1 : clamp(N / this.N0[i], .3, 1)) * (this.nb ? this.N0[i] / this.nb[i] : 1); if ((s.abs || inp.absOn) && inp.brk && Math.abs(u) > 2 && k * Math.sign(u) < -.13) Tb *= .25; if (inp.hb && i > 1) Tb += s.m * 1.9 * inp.hb;
-      const T = this.driven[i] ? Td / this.nd : 0, I = s.wIn + (this.driven[i] && inGear ? this.wIe * G_ * G_ / this.nd : 0), Kx = (S < 1.3 ? 1 : .25) * mg * 2.84 / kp / den * s.R * s.R, Ie = I + dt * Kx; let w1 = this.w[i] + dt * (T - fx * s.R) / Ie; const db = dt * Tb / Ie; w1 = Math.abs(w1) <= db ? 0 : w1 - Math.sign(w1) * db; this.w[i] = w1; this.rot[i] += w1 * dt;
+      let Tb = inp.brk * s.brk * (i < 2 ? .66 : .34) * (i < 2 ? 1 : clamp(N / this.N0[i], .3, 1)) * (this.nb ? this.N0[i] / this.nb[i] : 1); if ((s.abs || inp.absOn) && inp.brk && Math.abs(u) > 2 && k * Math.sign(u) < -.13) Tb *= .25; if (inp.hb && i > 1) Tb += s.m * 1.9 * inp.hb; if (inp.park && this.driven[i]) Tb += s.m * 2.4;
+      const T = this.driven[i] ? Td / this.nd : 0, I = s.wIn + (this.driven[i] && inGear ? (man ? this.Je : this.wIe) * G_ * G_ / this.nd : 0), Kx = (S < 1.3 ? 1 : .25) * mg * 2.84 / kp / den * s.R * s.R, Ie = I + dt * Kx; let w1 = this.w[i] + dt * (T - fx * s.R) / Ie; const db = dt * Tb / Ie; w1 = Math.abs(w1) <= db ? 0 : w1 - Math.sign(w1) * db; this.w[i] = w1; this.rot[i] += w1 * dt;
       const fd = fl ? fx - clamp(u, -1, 1) * N * Teker.drag(fl, Math.abs(u)) : fx, bx = fd * cd + fy * sd, by = fy * cd - fd * sd + (fl && av > 2 ? N * .05 * Math.min(fl, 1) * Math.sin(this.rot[i]) : 0); // fx irəli, fy sağa
       const WX = Fx * bx + Rx * by - N * g.dx * .98, WZ = Fz * bx + Rz * by - N * g.dz * .98; Fwx += WX; Fwz += WZ; Mz += bx * lx - by * lf; Mp += bx * s.hcg; Mr += by * s.hcg; rrSum += N * sf.rr * (s.tir && g.surf ? .42 : 1) * (Sky.snow ? g.surf ? 2.1 : 1.6 : 1);
     }
@@ -116,11 +142,12 @@ class CarPhys {
     Mz -= this.r * this.Iz * .25;
     const m = s.m, axw = Fwx / m, azw = Fwz / m; this.vx += axw * dt; this.vz += azw * dt; this.vy += (SFy / m - 9.81) * dt; this.r += Mz / this.Iz * dt; this.pr += Mp / this.Ip * dt; this.rr += Mr / this.Ir * dt; this.pr *= 1 - .6 * dt; this.rr *= 1 - .6 * dt; if (this.tow) Tir.pull(this, dt, inp);
     this.ax += ((axw * Fx + azw * Fz) - this.ax) * Math.min(1, dt * 12); this.ay += ((axw * Rx + azw * Rz) - this.ay) * Math.min(1, dt * 12);
-    if (V < .09 && (inp.brk > .1 || inp.hb || inp.thr < .02) && Math.abs(this.r) < .05) { this.vx = this.vz = this.r = 0; } // dayanma
+    if (V < .09 && (inp.brk > .1 || inp.hb || inp.park || (man ? Math.abs(Td) <= 3 * Math.abs(G_) || !this.eng && !this.cr : inp.thr < .02 && !(inp.creep && inGear && !inp.brk)) && (inp.assist || !inp.roll || Math.abs(this.slope(Fx, Fz)) < (this.eng || !man || !G_ ? .022 : .25))) && Math.abs(this.r) < .05) { this.vx = this.vz = this.r = 0; } // dayanma
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.yaw = wrapPi(this.yaw + this.r * dt); this.pitch = clamp(this.pitch + this.pr * dt, -.5, .5); this.roll = clamp(this.roll + this.rr * dt, -.42, .42);
     if (this.tow) { Tir.seat(this); if (!this.vx && !this.vz && !this.r) this.tow.vx = this.tow.vz = this.tow.r = this.tow.v = 0; }
     const gy = Z.base(this.x, this.z); if (this.y < gy - 4) this.y = gy + s.hcg;
   }
+  slope(Fx, Fz) { let a = 0; for (const g of this.gnd) a += (g.dx * Fx + g.dz * Fz) / 4; return a; }
   circles() { const s = this.s, r = s.W / 2, o = s.L / 2 - r, k = this._c || (this._c = [{}, {}, {}]), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); [o, 0, -o].forEach((q, i) => { const f = q + (s.cz || 0); k[i].x = this.x - sy * f; k[i].z = this.z - cy * f; k[i].r = r; }); if (this.plow) { for (const [i, f, q] of [[3, -2.75, .70], [4, -3.85, .60]]) { const o1 = k[i] || (k[i] = {}); o1.x = this.x - sy * f; o1.z = this.z - cy * f; o1.r = q; } k.length = 5; } else k.length = 3; return k; }
   impulse(px, pz, nx, nz, dep, e = .18, mo = Infinity, ov) { // n: xaricə; ov: digər cismin sürəti
     this.x += nx * dep; this.z += nz * dep; const rx = px - this.x, rz = pz - this.z, vx = this.vx + this.r * rz - (ov ? ov[0] : 0), vz = this.vz - this.r * rx - (ov ? ov[1] : 0), vn = vx * nx + vz * nz; if (vn >= 0) return 0;
