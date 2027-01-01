@@ -111,10 +111,10 @@ background noise reduced, equalised and made into seamless loops. No endorsement
   snd/tjet.mp3 (Fiat Doblo PPX): "Fiat Grande Punto 1.4 t-jet exhaust", author Adri Drives, YouTube;
     "Fiat Bravo acceleration 0-210 (stock 150 hp)", author michael maurice, YouTube
   snd/bmw.mp3 (BMW 328i police): "2020 G20 BMW 330i 0-60 Acceleration, Sound & Driving", author Foot to Pedal, YouTube
-  snd/sx4.mp3 (Kia Cerato, Hyundai Elantra, BYD, UNI-Z, Prius petrol engine): "Suzuki SX4 4X4 acceleration z 0 na 60", author smb, YouTube
+  snd/sx4.mp3 (Kia Cerato, Hyundai Elantra, Great Wall C30, Honda CR-V, BYD, UNI-Z, Prius petrol engine): "Suzuki SX4 4X4 acceleration z 0 na 60", author smb, YouTube
   snd/i30n.mp3 (Qafqaz GT): "Hyundai i30N // SOUND EXHAUST // 2.0 T-GDI 275HP", author DL Automotive Experience, YouTube;
     "Hyundai i30 III gen. FL 2.0 T-GDI version N DCT - exhaust sound", author MarcinGP, YouTube
-  snd/m112.mp3 (Mercedes-Benz E 320): "MEC Design Mercedes R230 SL350 Exhaust", author MEC DESIGN, YouTube; idle from the BMW recording above
+  snd/m112.mp3 (Mercedes-Benz E 320, 1998 and 2000): "MEC Design Mercedes R230 SL350 Exhaust", author MEC DESIGN, YouTube; idle from the BMW recording above
   snd/traktor.mp3 (Zoomlion RK704 tractor): "WWS TractorUrsusC342engine.ogg" (idling Ursus C-342 tractor), author Work With Sounds /
     Museum of Municipal Engineering, Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/,
     https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg. Changes: single combustion pulses cut out and set to the
