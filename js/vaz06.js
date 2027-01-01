@@ -18,7 +18,7 @@ vec3 fEn(vec3 p,float f){ vec2 q=f>0.?vec2((.84-p.x)/.0015,clamp((.96-p.y)/.0015
 vec3 fAl(vec3 p,vec3 n){ float s=.12-p.z, tp=smoothstep(.50,.72,n.y), en=smoothstep(.55,.78,abs(n.z)/max(length(n.xz),.02))*(n.z<0.?smoothstep(1.50,1.60,s):smoothstep(1.95,2.05,-s)); vec3 c=fSd(p,s); if(tp>0.) c=mix(c,fTp(p,s),tp); if(en>0.){ vec3 e=fEn(p,-n.z)*mix(vec3(1.),n.z<0.?vec3(1.40,1.46,1.55):vec3(1.16,1.18,1.2),smoothstep(.86,.72,p.y+(n.z<0.?.20:0.))); c=mix(c,e,en*(1.-tp)); } return c; }
 vec3 fSt(vec3 p){ bool f=p.z<0.; vec2 q=f?vec2((.80-p.x)/1.6,clamp((.486-p.y)/.088,.03,.97)*84.+600.):vec2((p.x+.80)/1.6,clamp((.586-p.y)/.090,.03,.97)*84.+684.); return texture2D(tB,vec2(clamp(q.x,.002,.998)*1120./1536.,q.y/1024.)).rgb; }
 vec3 fWh(vec3 p,float r1,float k){ vec2 q=-vec2(p.z,p.y); float r=length(q); q*=min(1.,r1/max(r,.001)); q=.5+q/.62; return texture2D(tB,vec2(1120.+q.x*416.,(q.y+k)*416.)/vec2(1536.,1024.)).rgb; }
-`, LV = 'float l6=dot(fc,vec3(.30,.55,.15)), sa=(max(fc.r,max(fc.g,fc.b))-min(fc.r,min(fc.g,fc.b)))/max(.02,max(fc.r,max(fc.g,fc.b))); float lvP=smoothstep(.34,.56,l6)*(1.-smoothstep(.10,.22,sa)); { float rd=smoothstep(.10,.26,sa)*smoothstep(.10,.22,l6)*max(smoothstep(1.45,2.0,fc.r/max(fc.g,.01)),smoothstep(1.05,1.25,fc.b/max(fc.r,.01))); fc=max(vec3(l6)+(fc-l6)*(1.+1.05*rd),0.)*(1.-.24*rd); }';
+`, LV = 'float l6=dot(fc,vec3(.30,.55,.15)), sa=(max(fc.r,max(fc.g,fc.b))-min(fc.r,min(fc.g,fc.b)))/max(.02,max(fc.r,max(fc.g,fc.b))); float lvP=smoothstep(.34,.56,l6)*(1.-smoothstep(.10,.22,sa)); { float rd=smoothstep(.10,.26,sa)*smoothstep(.10,.22,l6)*max(smoothstep(1.45,2.0,fc.r/max(fc.g,.01)),smoothstep(1.05,1.25,fc.b/max(fc.r,.01))); fc=max(vec3(l6)+(fc-l6)*(1.+1.05*rd),0.)*(1.-(fc.r>fc.b?.68:.24)*rd); }';
   M.EXT = M.EXT || {};
   M.EXT.vaz06 = (R, { S, dust, sh }) => {
     const P = Res.pho.vaz06; if (!P) return; const U = { tA: { value: P.a }, tB: { value: P.b } }, c0 = new THREE.Color(B), base = `vec3(${c0.r.toFixed(4)},${c0.g.toFixed(4)},${c0.b.toFixed(4)})`, put = (k, m) => { R[k]?.dispose(); R[k] = m; }, F = (k, c, r, m, o) => put(k, S(0xffffff, r, m, { uni: U, fh: FH, ...o, col: c }));
@@ -34,7 +34,8 @@ vec3 fWh(vec3 p,float r1,float k){ vec2 q=-vec2(p.z,p.y); float r=length(q); q*=
     L('lampR', 0xa01226, 0xff1408); L('revL', 0x9d8b88, 0xfff4e4); L('ind', 0xffffff, 0xff7a08, 'diffuseColor.rgb=vLp.z>0.?vec3(.52,.20,.030):abs(vLp.x)>.765||vLp.z>-1.5?vec3(.66,.15,.020):vec3(.21,.080,.058);');
     R.lens.emissive = new THREE.Color(0xffe9c4); Object.defineProperty(R.lens, 'emissiveIntensity', { get: () => R.lampF.emissiveIntensity * .16, set() {} }); // yananda bütün şüşə işıqlanır
     // salon: bütün üzlər öz yerindən çəkilmiş fotodan
-    const I = (k, r) => { const m = M.hook(new THREE.MeshStandardMaterial({ map: P.c, roughness: r }), { inner: .9, cab: 1.5 }); put(k, m); }; I('ftc', .86); I('swf', .62);
+    const I = (k, r) => { const m = M.hook(new THREE.MeshStandardMaterial({ map: P.c, roughness: r }), { inner: .9, cab: 1.5, map: 'diffuseColor.rgb=.51*pow(diffuseColor.rgb/.51,vec3(1.32));' }); put(k, m); }; // telefon şəkli qara dərini ağardır: kontrast geri qaytarılır
+    I('ftc', .86); I('swf', .62);
   };
   // cihazlar: göyümtül-qara üz, gümüşü halqa, qırmızı əqrəb; yerləri modeldən (gau: [u, v, r] metrlə, mərkəzə görə)
   const A0 = 2.356, SW = 4.712, INK = '#dfe7ea', RED = '#c2332b', f = (w, s) => `${w} ${s}px "Arial Rounded MT Bold",Overpass,Arial,sans-serif`;
