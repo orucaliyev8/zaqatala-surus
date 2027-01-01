@@ -8,7 +8,7 @@ const Skr = { clu: 0, st: 0, mex: false };
   const P = { c0: null, x: 0, y: 0, a: 0, q: [], drag: null, kx: 0, ky: 0, press: 0, shake: 0, bad: 0 }; // x, y: mexanika yuvası; a: avtomatın sırası; kx: qayıdan rıçaq
 
   // ---------- rıçağın növü
-  const H5 = { 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], 5: [1, 1], '-1': [1, -1] }, H6 = { '-1': [-2, 1], 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], 5: [1, 1], 6: [1, -1] }, HT = { 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], '-1': [1, 1] };
+  const H5 = { 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], 5: [1, 1], '-1': [1, -1] }, H4 = { 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], '-1': [1, -1] }, H6 = { '-1': [-2, 1], 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], 5: [1, 1], 6: [1, -1] }, HT = { 1: [-1, 1], 2: [-1, -1], 3: [0, 1], 4: [0, -1], '-1': [1, 1] };
   const vaz = { k: 'k_vaz', bt: 'b_rez', cap: [0, -2.2, 1.45, 1.28] }, der = { k: 'k_deri', bt: 'b_deri', cap: [0, -2.38, 1.62, 1.46] }, top_ = { k: 'k_top', bt: 'b_rez' };
   const LT = { crv: 'crv', tir: 'tir', w210: 'mb', e320: 'mb', bmw: 'bmw', uniz: 'uniz', prius: 'prius', byd: 'byd' };
   const AT = {
@@ -25,8 +25,8 @@ const Skr = { clu: 0, st: 0, mex: false };
   S.can = s => !s.ev && !s.tir; // hibriddə və PowerShift qutulu tırda mufta pedalı yoxdur
   function type() { // seçilmiş maşın və qutu üçün rıçaq
     const id = car.id, s = car.s; if (!S.mex) { const t = AT[LT[id] || 'at']; return { ...t, auto: 1, S: LET(id) }; }
-    const six = s.gears.length >= 6 && !s.trk || /w210|e320/.test(id), G = s.trk ? HT : six ? { ...H6 } : H5; if (six && s.gears.length < 6) delete G[6]; const lo = six ? -2 : -1, sp = six ? 2.05 : 2.5, mid = six ? .5 : 0;
-    return { w: 12.7, t: 8.9, b: 6.4, pl: 'p_h', G, lo, sp, mid, ...(s.trk ? top_ : /klassik|vaz07|dagci/.test(id) ? vaz : der) };
+    const six = s.gears.length >= 6 && !s.trk || /w210|e320/.test(id), G = s.trk ? HT : s.gears.length < 5 ? H4 : six ? { ...H6 } : H5; if (six && s.gears.length < 6) delete G[6]; const lo = six ? -2 : -1, sp = six ? 2.05 : 2.5, mid = six ? .5 : 0;
+    return { w: 12.7, t: 8.9, b: 6.4, pl: 'p_h', G, lo, sp, mid, ...(s.trk ? top_ : /klassik|vaz0|dagci/.test(id) ? vaz : der) };
   }
 
   // ---------- rəsm (sm ilə)
@@ -97,7 +97,7 @@ const Skr = { clu: 0, st: 0, mex: false };
   };
   S.sync = () => { if (!S.mex || !car) return; const g = car.gear, k = g > 0 && car.s.trk ? (S.rg = Math.floor((g - 1) / 4), (g - 1) % 4 + 1) : g, s = k ? ty.G[k] : null; P.x = s ? s[0] : 0; P.y = s ? s[1] : 0; P.q = []; dirty = 1; };
   // ---------- xodlama
-  let stT = 0, stH = 0, offT = 0, told = 0; const keyed = id => /klassik|dagci|vaz07|w210|e320|crv|c30|doblo|traktor|cerato/.test(id);
+  let stT = 0, stH = 0, offT = 0, told = 0; const keyed = id => /klassik|dagci|vaz0|w210|e320|crv|c30|doblo|traktor|cerato/.test(id);
   S.stop = (why) => { if (!car || !car.eng && !car.ign) return; const was = car.eng; car.eng = car.ign = 0; car.died = ''; S.st = 0; if (was && !why) Snd.stop(car.s.ds, car.s.ev); dirty = 1; };
   S.press = () => { // düyməyə toxunuş
     if (!car || C.own() || C.fill()) { if (car && C.fill()) say('Əvvəl yanacaq doldurulub bitsin', 'warn', 1800); return; } const n = performance.now(); stH = n; P.press = 1;
@@ -169,7 +169,7 @@ const Skr = { clu: 0, st: 0, mex: false };
   // ---------- salondakı rıçaq: öz nöqtələri yerində əyilir. [s0, s1, y0, y1, w0, w1, hündürlük], s irəli, y yuxarı, w sağa
   const near = (s, y, w, V) => { for (let i = 0; i + 1 < V.length; i++) { const a = V[i], b = V[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.max(0, Math.min(1, ((s - a[0]) * d[0] + (y - a[1]) * d[1] + (w - a[2]) * d[2]) / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]))); if (Math.hypot(s - a[0] - d[0] * t, y - a[1] - d[1] * t, w - a[2] - d[2] * t) < .024) return true; } return false; };
   const LV = { // salondakı rıçağın nöqtələri: s irəli, y yuxarı, w sağa (gövdə koordinatları)
-    c30: { k: ['csoft', 'gloss', 'csil'], s: [.18, .30], y: [.507, .726], w: [-.052, .052], y0: .505, h: .18 }, vaz07: { k: ['csoft', 'gloss', 'csil'], s: [.088, .212], y: [.474, .736], w: [-.056, .056], y0: .472, h: .235 },
+    c30: { k: ['csoft', 'gloss', 'csil'], s: [.18, .30], y: [.507, .726], w: [-.052, .052], y0: .505, h: .18 }, vaz07: { k: ['csoft', 'gloss', 'csil'], s: [.088, .212], y: [.474, .736], w: [-.056, .056], y0: .472, h: .235 }, vaz06: { k: ['csoft', 'gloss', 'csil'], s: [.30, .47], y: [.480, .745], w: [-.056, .060], y0: .478, h: .235 },
     cerato: { k: ['csoft', 'csil'], s: [.160, .268], y: [.604, .766], w: [-.038, .038], y0: .602, h: .145 }, elantra: { k: ['csoft', 'gloss', 'csil'], s: [.159, .270], y: [.620, .778], w: [-.028, .044], y0: .612, h: .14 },
     e320: { k: ['gloss', 'csoft', 'csil'], s: [.150, .222], y: [.576, .735], w: [-.020, .040], y0: .574, h: .13 }, w210: { k: ['csoft', 'gun', 'csil'], s: [.152, .220], y: [.576, .71], w: [-.006, .042], y0: .574, h: .12 },
     bmw: { k: ['btn', 'csil'], s: [.220, .308], y: [.552, .69], w: [-.037, .013], y0: .55, h: .125 }, uniz: { k: ['csoft', 'cmid', 'gloss', 'stit'], s: [.278, .397], y: [.846, .914], w: [-.121, -.028], y0: .844, h: .06 }, prius: { k: ['csil', 'blue'], s: [.277, .325], y: [.677, .768], w: [-.030, .020], y0: .674, h: .08 },

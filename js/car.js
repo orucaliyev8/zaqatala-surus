@@ -67,7 +67,7 @@ class CarPhys {
     const s = this.s, idle = s.idle || 820; this.cr = 0; if (this.eng) { if (inp.fuel === 0 && !s.ev) { this.eng = 0; this.died = 'yanacaq'; } return; }
     if (!inp.st || !this.ign) { this.cT = 0; if (inp.man && this.ign && this.lk && this.gear && inp.fuel !== 0 && this.rpm > idle * .8) { this.eng = 1; this.fl = 0; } return; }
     this.cT += dt; if (s.ev) { if (this.cT > .32) { this.eng = 1; this.cT = 0; } return; }
-    this.cr = 1; const bad = this.gear && !(inp.man && inp.clu > .6); if (inp.fuel !== 0 && !bad && this.cT > (s.ds ? .88 : this.id === 'vaz07' || this.id === 'klassik' || this.id === 'dagci' ? 1.05 : .78)) { this.eng = 1; this.cr = this.cT = 0; this.fl = 1.5; this.rpm = Math.max(this.rpm, idle * .75); this.lit = 1; }
+    this.cr = 1; const bad = this.gear && !(inp.man && inp.clu > .6); if (inp.fuel !== 0 && !bad && this.cT > (s.ds ? .88 : this.id === 'vaz07' || this.id === 'vaz06' || this.id === 'klassik' || this.id === 'dagci' ? 1.05 : .78)) { this.eng = 1; this.cr = this.cT = 0; this.fl = 1.5; this.rpm = Math.max(this.rpm, idle * .75); this.lit = 1; }
   }
   // mufta: mühərrik öz kütləsi ilə fırlanır, disk sürüşəndə momenti basma gücü qədərdir, sürətlər bərabərləşəndə tutur. clu: pedal, 1 – tam basılı
   mufta(dt, inp, thr, G_, wr, dam) {

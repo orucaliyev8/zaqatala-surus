@@ -275,7 +275,7 @@ Z.places = [
   ['Zaqatala Qalası', 'Qala', 46.6519, 41.6366], ['Meydan', 'Meydan', 46.65225, 41.6355], ['Qala Düzü', 'Park', 46.65445, 41.63845], ['Heydər Əliyev Mərkəzi', 'Mədəniyyət', 46.6535, 41.6399],
   ['Olimpiya İdman Kompleksi', 'İdman', 46.65173, 41.64033], ['1 nömrəli məktəb', 'Məktəb', 46.65569, 41.63685], ['Humanitar Gimnaziya', 'Məktəb', 46.6522, 41.6414], ['Tarix-Diyarşünaslıq Muzeyi', 'Muzey', 46.65065, 41.63445],
   ['Rəsulzadə parkı', 'Park', 46.6504, 41.6333], ['Turqut Hotel', 'Otel', 46.65454, 41.63268], ['Zaqatala bazarı', 'Bazar', 46.64763, 41.63085], ['3 nömrəli məktəb', 'Məktəb', 46.6449, 41.6292],
-  ['Mərkəzi Məscid', 'Məscid', 46.6420, 41.6316], ['Zaqatala Hotel', 'Otel', 46.6401, 41.63134], ['Mədəniyyət Evi', 'Mədəniyyət', 46.6387, 41.63073], ['Avtovağzal', 'Nəqliyyat', 46.63881, 41.6294],
+  ['Türk Məscidi', 'Məscid', 46.64141, 41.63183], ['Zaqatala Hotel', 'Otel', 46.6401, 41.63134], ['Mədəniyyət Evi', 'Mədəniyyət', 46.6387, 41.63073], ['Avtovağzal', 'Nəqliyyat', 46.63881, 41.6294],
   ['Mərkəzi Xəstəxana', 'Xəstəxana', 46.6419, 41.6298], ['Zərifə Əliyeva parkı', 'Park', 46.643, 41.6284], ['Çayqırağı Ticarət Mərkəzi', 'Bazar', 46.6374, 41.6245], ['Bakı Ticarət Mərkəzi', 'Mağaza', 46.63525, 41.62915],
   ['Doğum evi', 'Xəstəxana', 46.6317, 41.6292], ['İS Otel', 'Otel', 46.6246, 41.631], ['Zərifə Əliyeva Liseyi', 'Məktəb', 46.6211, 41.6301], ['Diaqnostika Mərkəzi', 'Xəstəxana', 46.61793, 41.62999],
   ['Fındıq zavodu', 'Zavod', 46.6198, 41.6317], ['Azpetrol', 'YDM', 46.62086, 41.6313], ['Luxoil', 'YDM', 46.6449, 41.47712], ['İS Oyl', 'YDM', 46.6237, 41.63083], ['ER Oil', 'YDM', 46.64643, 41.62232], ['Mədəniyyət Mərkəzi', 'Mədəniyyət', 46.65282, 41.62886], ['Talaçay Şadlıq Sarayı', 'Restoran', 46.65449, 41.62645],

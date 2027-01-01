@@ -103,10 +103,21 @@ Town additions (data/t_yard.json): 367 more building outlines, parks, squares, s
   Sentinel-2 and canopy-height data named above. Fences, gates, vegetable beds, benches, lamps and monument shapes are generated
   for this game and are not surveyed.
 
+Historic places (js/tarixi.js, tex/tarixi.webp): the fortress, the Albanian church, the mosque, the museums, the Qala duzu wall, the
+  park and the bus stops are modelled for this game from public photographs and from OpenStreetMap outlines.
+  The three mosaic panels in tex/tarixi.webp are straightened from "Zaqatalada miniaturlu dayanacaq 2024 (1)", "(2)" and "(6)",
+  author Rəcəb Yaxşı, Wikimedia Commons (https://commons.wikimedia.org/wiki/Category:Zaqatala), Creative Commons
+  Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Changes: perspective corrected, cropped, sharpened,
+  one corner filled in. tex/tarixi.webp as a whole is offered under the same licence. Its stone, brick, plaster, bark and door
+  panels are drawn by program for this game. All other photographs served only as reference and are not included.
+
+VAZ 2106 (mesh/vaz06*.json, tex/vaz06_*.webp): modelled for this game; paint, rust and cabin surfaces are taken from photographs of
+  the real car supplied by its owner. Not for reuse elsewhere without the owner's permission.
+
 Engine sounds (snd/*.mp3): cut from real recordings, under Creative Commons Attribution 3.0 Unported unless noted below,
 https://creativecommons.org/licenses/by/3.0/, taken from Wikimedia Commons. Changes: short parts brought to a constant engine speed,
 background noise reduced, equalised and made into seamless loops. No endorsement by the authors or the car makers is implied.
-  snd/lada.mp3 (Klassik 07, LADA 2107): Lada 1500 Combi 1981, freesound.org sounds 255122 and 255126, author YleArkisto (Yle Archives)
+  snd/lada.mp3 (Klassik 07, LADA 2107, VAZ 2106): Lada 1500 Combi 1981, freesound.org sounds 255122 and 255126, author YleArkisto (Yle Archives)
   snd/niva.mp3 (Dağçı 4x4): "Lada 2101 engine", author Adrian _ (Adrijen), YouTube
   snd/tjet.mp3 (Fiat Doblo PPX): "Fiat Grande Punto 1.4 t-jet exhaust", author Adri Drives, YouTube;
     "Fiat Bravo acceleration 0-210 (stock 150 hp)", author michael maurice, YouTube
