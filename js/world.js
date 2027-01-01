@@ -113,13 +113,13 @@ const World = {
   function building(g, b) {
     const r = rng(b.i * 31 + 7), p = b.p, n = b.n; g.seed = b.sd || (b.i % 97) + (b.sg ? 101 : 1); const r2 = rng(b.i * 57 + 3); let lo = 1e9, hi = -1e9, av = 0;
     for (let i = 0; i < n; i++) { const h = Z.terr(p[i * 2], p[i * 2 + 1]); lo = Math.min(lo, h); hi = Math.max(hi, h); av += h / n; } hi = Math.min(hi, av + .7, lo + 2.2) + .12; lo -= .4;
-    const t = b.t, old = b.old || t === 1 && r() < .22, tint = b.wl || (old ? [.98, .96, .92] : palette(r, WALL)), H = b.h, top = hi + H; let bay = 3.2, up, gr, dr = L.door;
+    const t = b.t, old = b.old || t === 1 && r() < .22, tint = b.wl || (old ? [.98, .96, .92] : palette(r, WALL)), H = b.hb || b.h, top = hi + H; let bay = 3.2, up, gr, dr = L.door;
     if (t === 0) up = gr = r() < .45 ? L.ind : L.plain; else if (t === 1) { up = gr = old ? L.owin : L.win; dr = old ? L.odoor : L.door; } else if (t === 2) { up = gr = L.panel; bay = 3.5; } else if (t === 3) { gr = L.shop; up = old ? L.owin : L.win; dr = L.shop; bay = 3.6; } else if (t === 4) { up = gr = L.ind; bay = 4.5; } else if (t === 5) { up = gr = old ? L.owin : L.win; bay = 3; } else if (t === 6) { up = gr = L.owin; bay = 3.4; } else { up = gr = L.glass; bay = 3.6; }
     const wc = t === 4 ? palette(r, [[.8, .84, .86], [.86, .8, .7], [.68, .76, .84], [.9, .9, .88]]) : t >= 7 ? [.95, .97, 1] : t === 6 ? [1.05, 1.03, .98] : tint, shopT = palette(r, [[.8, .25, .2], [.2, .42, .7], [.22, .5, .34], [.9, .62, .2], [.35, .35, .4]]);
     const gh = t === 3 ? 3.7 : t === 4 || t >= 6 ? H : H / b.f; let li = 0, ll = 0; const s = b.cw > 0 ? 1 : -1;
     const E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; let a = [p[i * 2], p[i * 2 + 1]], c = [p[j * 2], p[j * 2 + 1]]; if (s > 0) [a, c] = [c, a]; const l = Math.hypot(c[0] - a[0], c[1] - a[1]); E.push([a, c, l]); if (l > ll) { ll = l; li = i; } }
     E.forEach(([a, c, l], i) => {
-      if (l < .15) return; const nb = Math.max(1, Math.round(l / bay)), small = l < 1.9, mix = (q) => [lerp(a[0], c[0], q), lerp(a[1], c[1], q)];
+      if (l < .15 || b.on && b.on[i]) return; const nb = Math.max(1, Math.round(l / bay)), small = l < 1.9, mix = (q) => [lerp(a[0], c[0], q), lerp(a[1], c[1], q)];
       if (hi - lo > .2) wall(g, ...a, ...c, lo, hi, l / 3, 0, (hi - lo) / 3, L.stone, [.8, .79, .76], .6, .85);
       const vf = t >= 6 ? 3 : t === 4 && b.h > 5 ? 1.4 : 1;
       if (small) wall(g, ...a, ...c, hi, top, l / 3, 0, b.f, t === 4 ? L.ind : old ? L.stone : L.plain, wc, .78, .95);
